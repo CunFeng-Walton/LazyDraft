@@ -14,6 +14,7 @@ const sortText = document.querySelector('.sort-text');
 const themeToggleBtn = document.getElementById('themeToggle');
 let currentNoteId = null;
 let sortOrder = 'newest';
+let tabbypadDeepLinkHandled = false;
 
 let notes = [];
 let currentBaselineRecord = null;
@@ -75,12 +76,31 @@ function initTheme() {
     }
 }
 
+function handleTabbypadDeepLink() {
+    const noteParam = new URLSearchParams(window.location.search).get('note');
+    if (!noteParam) {
+        tabbypadDeepLinkHandled = true;
+        return;
+    }
+    tabbypadDeepLinkHandled = true;
+    window.history.replaceState(null, '', window.location.pathname);
+    const note = findNoteByTypedId(noteParam);
+    if (!note) {
+        showToast('找不到指定的項目，可能已被刪除');
+        return;
+    }
+    openFullscreen(note);
+}
+
 
 async function loadNotesFromStorage() {
     if (!window.TabbypadStorage) return;
     try {
         const notesFromDB = await window.TabbypadStorage.getAllNotes();
         notes = notesFromDB || [];
+        if (!tabbypadDeepLinkHandled) {
+            handleTabbypadDeepLink();
+        }
         renderNotes();
     } catch (err) {
         console.error('Failed to load notes from TabbypadStorage:', err);

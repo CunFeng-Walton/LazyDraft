@@ -149,6 +149,17 @@
         checkbox(token) {
           const isChecked = Boolean(token && token.checked);
           return `<input type="checkbox"${isChecked ? ' checked=""' : ''} disabled="" tabindex="-1"> `;
+        },
+
+        // Fenced code blocks: Mermaid sources become render targets; everything else uses the default renderer.
+        code(token) {
+          const rawLang = String((token && token.lang) || '').trim();
+          const lang = rawLang.split(/\s+/)[0].toLowerCase();
+          const rawCode = (token && (token.text || token.raw)) || '';
+          if (lang === 'mermaid') {
+            return `<pre class="mermaid">${escapeHtml(rawCode)}</pre>`;
+          }
+          return false;
         }
       }
     });
@@ -211,6 +222,143 @@
     if (typeof global.alert === 'function') {
       global.alert('Markdown 預覽渲染失敗: ' + message);
     }
+  }
+
+  let mermaidRenderToken = 0;
+  let mermaidDiagramSeq = 0;
+  let mermaidLibPromise = null;
+
+  /**
+   * Mark a diagram source as unrenderable while keeping its text visible.
+   */
+  function markMermaidFailed(node, err) {
+    if (!node || !node.classList) return;
+    node.classList.add('mermaid-error');
+    const message = (err && err.message) ? err.message : 'Mermaid 圖表無法解析';
+    node.setAttribute('title', message);
+    console.error('Mermaid render error:', err);
+  }
+
+  /**
+   * Mark a diagram source whose renderer is unavailable, so the cause is visible
+   * instead of the block silently staying plain text.
+   */
+  function markMermaidUnavailable(node) {
+    if (!node || !node.classList) return;
+    node.classList.add('mermaid-unavailable');
+    node.setAttribute('title', 'Mermaid 程式庫未載入，無法顯示圖表');
+    node.removeAttribute('data-mermaid-pending');
+  }
+
+  /**
+   * Load the Mermaid bundle on demand. Covers sessions where the preview module
+   * was already loaded (cached) but the library never was, and retries after failure.
+   * A blocked or slow bundle resolves to null after a timeout instead of hanging the preview.
+   */
+  function loadMermaidLibrary() {
+    if (global.mermaid && typeof global.mermaid.render === 'function') {
+      return Promise.resolve(global.mermaid);
+    }
+    if (mermaidLibPromise) return mermaidLibPromise;
+    if (typeof global.loadScript !== 'function') {
+      return Promise.resolve(null);
+    }
+    const MERMAID_SRC = 'js/libraries/mermaid-10.9.8.min.js';
+    mermaidLibPromise = Promise.race([
+      global.loadScript(MERMAID_SRC),
+      new Promise(function (resolve) { setTimeout(resolve, 8000, 'timeout'); })
+    ]).then(function (result) {
+      if (result === 'timeout') {
+        throw new Error('Mermaid 載入逾時');
+      }
+      return (global.mermaid && typeof global.mermaid.render === 'function') ? global.mermaid : null;
+    }).catch(function (err) {
+      // Allow a later enable to retry cleanly: loadScript reuses an existing tag,
+      // and one whose load/error already fired would never settle again.
+      mermaidLibPromise = null;
+      const failedTag = document.querySelector('script[src="' + MERMAID_SRC + '"]');
+      if (failedTag && failedTag.parentNode) {
+        failedTag.parentNode.removeChild(failedTag);
+      }
+      console.error('Mermaid 載入失敗:', err);
+      return null;
+    });
+    return mermaidLibPromise;
+  }
+
+  /**
+   * Render Mermaid fenced blocks inside the preview into inline SVG.
+   * Runs after sanitization; Mermaid uses its strict security level to sanitize labels.
+   * Any failure leaves the original diagram source as readable text.
+   */
+  async function renderMermaidDiagrams() {
+    if (!elements || !elements.previewContent) return;
+
+    const sources = Array.prototype.slice.call(elements.previewContent.querySelectorAll('pre.mermaid'));
+    if (!sources.length) return;
+
+    const renderToken = ++mermaidRenderToken;
+    const mermaidLib = await loadMermaidLibrary();
+    // A newer render or a disabled preview invalidates this pass.
+    if (renderToken !== mermaidRenderToken) return;
+    if (!mermaidLib) {
+      sources.forEach(markMermaidUnavailable);
+      return;
+    }
+
+    const isDark = document.body.classList.contains('dark');
+
+
+    try {
+      mermaidLib.initialize({
+        startOnLoad: false,
+        securityLevel: 'strict',
+        theme: isDark ? 'dark' : 'default',
+        // SVG text labels avoid foreignObject HTML and keep label metrics consistent.
+        flowchart: { htmlLabels: false },
+        sequence: { htmlLabels: false },
+        class: { htmlLabels: false },
+        state: { htmlLabels: false },
+        er: { htmlLabels: false }
+      });
+    } catch (err) {
+      console.error('Mermaid configuration failed:', err);
+      return;
+    }
+
+    sources.forEach(function (node) {
+      const source = node.textContent || '';
+      const diagramId = 'mermaid-diagram-' + (++mermaidDiagramSeq);
+      let pending;
+      try {
+        pending = mermaidLib.render(diagramId, source);
+      } catch (err) {
+        markMermaidFailed(node, err);
+        return;
+      }
+
+      Promise.resolve(pending).then(function (result) {
+        // A newer render or a disabled preview invalidates this result.
+        if (renderToken !== mermaidRenderToken) return;
+        const svg = result && result.svg;
+        if (typeof svg !== 'string' || !svg) {
+          markMermaidFailed(node, new Error('Mermaid 圖表沒有輸出'));
+          return;
+        }
+        node.classList.add('mermaid-rendered');
+        node.innerHTML = svg;
+        node.removeAttribute('title');
+      }).catch(function (err) {
+        if (renderToken !== mermaidRenderToken) return;
+        markMermaidFailed(node, err);
+      }).then(function () {
+        // Mermaid leaves its scratch container behind when a diagram fails.
+        const scratch = document.getElementById('d' + diagramId);
+        if (scratch && scratch.parentNode) {
+          scratch.parentNode.removeChild(scratch);
+        }
+      });
+    });
   }
 
   /**
@@ -282,6 +430,9 @@
     }
     elements.previewSection.classList.remove('hidden');
 
+    // Diagrams render once the preview is visible so labels can be measured.
+    renderMermaidDiagrams();
+
     if (elements.toggleButton) {
       elements.toggleButton.setAttribute('aria-pressed', 'true');
       elements.toggleButton.classList.add('active');
@@ -309,6 +460,8 @@
 
     const contentChanged = Boolean(options && options.contentChanged);
     isPreviewActive = false;
+    // Cancel any in-flight diagram render so it cannot write into cleared content.
+    mermaidRenderToken++;
 
     if (elements && elements.textareaContainer) {
       elements.textareaContainer.classList.remove('markdown-preview-active');

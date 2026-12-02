@@ -361,6 +361,10 @@ $(document).ready(function () {
 	let markdownPreviewLoadPromise = null;
 	async function ensureMarkdownPreviewLoaded() {
 		if (window.MarkdownPreview && typeof window.MarkdownPreview.enable === 'function') {
+			// A module cached from an earlier load may still lack the diagram library.
+			if (!window.mermaid) {
+				loadScript('js/libraries/mermaid-10.9.8.min.js').catch(() => {});
+			}
 			return window.MarkdownPreview;
 		}
 		if (markdownPreviewLoadPromise) {
@@ -371,7 +375,9 @@ $(document).ready(function () {
 		markdownPreviewLoadPromise = (async () => {
 			await loadScript('js/libraries/marked-18.1.1.umd.js');
 			await loadScript('js/libraries/purify-3.4.17.min.js');
-			await loadScript('js/markdown-preview.js?v=78');
+			// Diagram support is optional: a failed or slow bundle must not block the preview.
+			loadScript('js/libraries/mermaid-10.9.8.min.js').catch(() => {});
+			await loadScript('js/markdown-preview.js?v=101');
 			if (window.MarkdownPreview && typeof window.MarkdownPreview.init === 'function') {
 				window.MarkdownPreview.init();
 			}
@@ -639,7 +645,9 @@ $(document).ready(function () {
 	});
 
 	notepad.clearNotes.on('click', function () {
-		deleteNotes();
+		if (deleteNotes()) {
+			unlinkTabbypadNote(false);
+		}
 	});
 
 	notepad.copyToClipboard.click(function () {
@@ -1152,7 +1160,9 @@ $(document).ready(function () {
 			|| (event.metaKey && event.shiftKey && event.code === 'Backspace')
 		) {
 			event.preventDefault();
-			deleteNotes();
+			if (deleteNotes()) {
+				unlinkTabbypadNote(false);
+			}
 		}
 
 		if (event.altKey && event.code === 'KeyF') {
@@ -1310,7 +1320,9 @@ $(document).ready(function () {
 
 	async function refreshTabbypadList(searchTerm = '') {
 		if (typeof window.TabbypadStorage === 'undefined') return;
+		let core;
 		try {
+			core = await window.TabbypadStorage.getCore();
 			tabbypadNotesCache = await window.TabbypadStorage.getAllNotes();
 		} catch (err) {
 			console.error('Failed to load Tabbypad notes:', err);
@@ -1332,25 +1344,32 @@ $(document).ready(function () {
 
 		notepad.tabbypadList.empty();
 		filtered.forEach(note => {
+			const typedKey = core.toTypedKey(note.id);
 			const title = getFirstLineTitle(note.content);
 			const dateStr = formatTabbypadDate(note.created_at) || '日期不明';
 			const isCurrentlyActive = (note.id === currentLinkedTabbypadId);
 
-			const li = $(`
-				<li class="tabbypad-item ${isCurrentlyActive ? 'active-item' : ''}">
-					<div class="tabbypad-item-info">
-						<div class="tabbypad-item-title">${escapeHtml(title)}</div>
-						<div class="tabbypad-item-meta">
-							<span>建立時間：${escapeHtml(dateStr)}</span>
-							<span>字數：${(note.content || '').length}</span>
-						</div>
-					</div>
-					<div class="tabbypad-item-actions">
-						<button type="button" class="tabbypad-action-btn tabbypad-load-btn">${isCurrentlyActive ? '重新載入' : '載入編輯'}</button>
-					</div>
-				</li>
-			`);
+			const html = [
+				'<li class="tabbypad-item ' + (isCurrentlyActive ? 'active-item' : '') + '">',
+				'<div class="tabbypad-item-info">',
+				'<div class="tabbypad-item-title">' + escapeHtml(title) + '</div>',
+				'<div class="tabbypad-item-meta">',
+				'<span>建立時間：' + escapeHtml(dateStr) + '</span>',
+				'<span>字數：' + (note.content || '').length + '</span>',
+				'</div>',
+				'</div>',
+				'<div class="tabbypad-item-actions">',
+				'<a class="tabbypad-action-btn tabbypad-open-btn" href="tabbypad/?note=' + encodeURIComponent(typedKey) + '" target="_blank" rel="noopener noreferrer" title="在新分頁開啟該項目的編輯視窗">在 Tabbypad 開啟</a>',
+				'<button type="button" class="tabbypad-action-btn tabbypad-load-btn">' + (isCurrentlyActive ? '重新載入' : '載入編輯') + '</button>',
+				'</div>',
+				'</li>'
+			].join('');
+			const li = $(html);
 			li.attr('data-id', String(note.id));
+
+			li.find('.tabbypad-open-btn').on('click', function (e) {
+				e.stopPropagation();
+			});
 
 			li.find('.tabbypad-load-btn').on('click', function (e) {
 				e.stopPropagation();

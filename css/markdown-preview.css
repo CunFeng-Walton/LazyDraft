@@ -263,6 +263,58 @@
   border: 0;
 }
 
+/* Mermaid diagrams */
+.markdown-preview pre.mermaid {
+  padding: 16px;
+  overflow-x: auto;
+  text-align: center;
+  /* Mermaid measures labels at 16px; the container must match or diagram boxes misfit. */
+  font-size: 16px;
+  line-height: normal;
+}
+
+.markdown-preview pre.mermaid.mermaid-rendered {
+  white-space: normal;
+  line-height: normal;
+}
+
+.markdown-preview pre.mermaid svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Bootstrap's .label rule also matches Mermaid's SVG label groups; restore inherited metrics. */
+.markdown-preview pre.mermaid svg .label {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.markdown-preview pre.mermaid.mermaid-error {
+  color: #b42318;
+}
+
+.markdown-preview pre.mermaid.mermaid-error::before {
+  content: "Mermaid 圖表無法解析：";
+  display: block;
+  margin-bottom: 4px;
+  font-size: 75%;
+  font-weight: 600;
+  white-space: normal;
+}
+
+.markdown-preview pre.mermaid.mermaid-unavailable {
+  color: #9a6700;
+}
+
+.markdown-preview pre.mermaid.mermaid-unavailable::before {
+  content: "Mermaid 未載入，無法顯示圖表：";
+  display: block;
+  margin-bottom: 4px;
+  font-size: 75%;
+  font-weight: 600;
+  white-space: normal;
+}
+
 /* Lists and Task Lists */
 .markdown-preview ul,
 .markdown-preview ol {
@@ -348,6 +400,14 @@
   background-color: #161b22;
   border-color: #30363d;
   color: #e6edf3;
+}
+
+::is(body.dark, #textareaContainer.dark, .dark) .markdown-preview pre.mermaid.mermaid-error {
+  color: #ff7b72;
+}
+
+::is(body.dark, #textareaContainer.dark, .dark) .markdown-preview pre.mermaid.mermaid-unavailable {
+  color: #d29922;
 }
 
 :is(body.dark, #textareaContainer.dark, .dark) .markdown-preview th,

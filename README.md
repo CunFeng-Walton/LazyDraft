@@ -32,6 +32,7 @@ Fork 自 [amitmerchant1990/notepad](https://github.com/amitmerchant1990/notepad)
 ### Tabbypad
 
 - **Tabbypad**：可載入既有項目編輯，或存為新項目。新增與手動「更新原項目」（含右下角按鈕）成功後，若草稿與連結未變更，會清空並解除連結、關閉管理視窗，焦點回到純文字編輯器；重新整理仍維持空白。
+- **Deep link**：每項 Tabbypad 項目可產生「在 Tabbypad 開啟」深連結（`tabbypad/?note=<typed key>`），新分頁直接開啟該項目編輯視窗；參數只處理一次，找不到時顯示提示。
 - **儲存保護**：儲存失敗、取消、衝突未解決或等待期間草稿／連結改變，都不清空目前內容。若已存入 Tabbypad，但無法保存空白本機草稿，會提示「已儲存，但未清空」，保留內容與連結供處理。
 - **備份與載入**：載入另一項目前可另存草稿或捨棄；備份成功才繼續載入，不會停在空白畫面，備份失敗則保留原稿。更新仍檢查其他分頁的修改／刪除衝突；未歸檔的本機草稿重開仍保留，但解除項目連結。
 - 獨立 [Tabbypad](tabbypad/) 的 **Download all notes** 將全部已儲存筆記匯出為 ZIP，每則一個 UTF-8 `.txt`。不需 Google 登入，不受搜尋篩選影響；不包含未儲存草稿或筆記中繼資料。
@@ -52,7 +53,7 @@ Fork 自 [amitmerchant1990/notepad](https://github.com/amitmerchant1990/notepad)
 
 **MD（眼睛）／HTML（視窗）**切換唯讀預覽，再次點擊或按「返回純文字」繼續編輯。兩種預覽與純文字模式互斥，切換保留原文、游標與捲動；重開回到純文字。下載、複製、歸檔與 Push 都使用原文。
 
-- **Markdown**：支援一般 Markdown／GFM、表格、程式碼與唯讀任務清單；不含數學公式、Mermaid 或預覽內程式碼高亮。內嵌 HTML 顯示原文，產生的 HTML 經清理；外部 HTTP(S) 連結另開隔離分頁，危險協定不提供連結。
+- **Markdown**：支援一般 Markdown／GFM、表格、程式碼、唯讀任務清單與 Mermaid 圖表（語言標記為 `mermaid` 的圍籬程式碼區塊，含流程圖、時序圖與狀態圖等）；不含數學公式或預覽內程式碼高亮。Mermaid 固定為 10.9.8（已含 10.9.6、10.9.8 的安全修正），以 `strict` 安全層級繪製，圖表標籤經其內部清理；無法解析時保留原始區塊文字並標示錯誤，程式庫未載入時同樣保留原文並標示原因。內嵌 HTML 顯示原文，產生的 HTML 經清理；外部 HTTP(S) 連結另開隔離分頁，危險協定不提供連結。
 - **HTML**：沙盒呈現 HTML＋CSS，禁止腳本、事件處理、表單、彈窗與跳轉；連結不可導航，外觀依原 HTML，不強制深色。只允許完整 HTTPS 圖片、樣式表與字型。
 - **遠端資源**：Markdown 僅自動載入完整 HTTPS 圖片。兩種預覽的遠端資源都可能洩露 IP／請求時間，離線不保證可用；相對路徑與非 HTTPS 資源不載入。
 - **Syntax（魔棒）**：8 個選項為 HTML、PHP、JavaScript、TypeScript、Python、JSON、Bash、YAML。HTML 包含內嵌 CSS／JS，純 CSS 也選 HTML。只改色彩，不改原文與原生編輯；上限 **1 MiB**，超限保留純文字、不截斷。
@@ -165,7 +166,7 @@ npm run release
 ## 部署與維護
 
 - 完整部署靜態目錄至 HTTP／HTTPS，不需 PHP／Redis；離線功能須 HTTPS 或 localhost 並完成首次快取。升級時同步刪除已移除的舊檔（含雲端同步後端），勿只覆蓋新檔。Nginx／Tengine 使用 HTTP/2 時保留 `keepalive_timeout 60s;`，勿設為 `0`。
-- 主頁 `sw.js` 快取為 `v92`；變更資源時同步更新對應 URL 與快取清單。完整部署 `js/ime/v89/`，不要混用模組版本。Tabbypad 共用 `NotesDB` v2，舊分頁阻擋升級時須關閉或重新整理，不需清除資料。AI-RegExr 與 Editor Lab 有獨立 Service Worker，主頁不攔截其請求；各工具的資源須由各自建置流程更新。
+- 主頁 `sw.js` 快取為 `v103`；變更資源時同步更新對應 URL 與快取清單。完整部署 `js/ime/v89/`，不要混用模組版本。Tabbypad 共用 `NotesDB` v2，舊分頁阻擋升級時須關閉或重新整理，不需清除資料。AI-RegExr 與 Editor Lab 有獨立 Service Worker，主頁不攔截其請求；各工具的資源須由各自建置流程更新。
 - PCRE2 固定來源與雜湊見 `vendor-manifest.json`，授權見 [PCRE2 LICENCE](ai-regexr/vendor/pcre2/LICENCE.md)；請透過建置流程重建，不手改產生的膠水程式。
 - 圖示來源為 `img/lazydraft-icon.svg`；安裝開發工具與 Chrome 後執行 `node scripts/build-icons.mjs`。變更共用圖示後也須執行 `npm run release`。
 - 保留既有 PWA 身分、儲存鍵與資料庫名稱。安裝入口與提示由瀏覽器管理，頁面不提供自訂安裝按鈕。更新不需卸載或清除網站資料；桌面捷徑名稱／圖示更新由瀏覽器與系統管理。

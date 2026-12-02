@@ -327,53 +327,29 @@ function toggleTheme({
 
 function deleteNotes() {
     const { notepad } = selector();
-    
-    Swal.fire({
-        title: 'Want to delete notes?',
-        text: "You won't be able to revert this!",
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonColor: '#d33',
-        cancelButtonColor: '#3085d6',
-        confirmButtonText: 'Yes, Delete!',
-        cancelButtonText: 'No, keep it.'
-    }).then((result) => {
-        if (result.value || result.isConfirmed) {
-            const currentContent = notepad.note.val() || '';
-            // Auto-backup to Tabbypad before clearing to prevent accidental data loss
-            if (currentContent.trim() && window.TabbypadStorage && typeof window.TabbypadStorage.createNote === 'function') {
-                window.TabbypadStorage.createNote(currentContent).catch(err => {
-                    console.warn('[Clear Notes] Backup to Tabbypad failed:', err);
-                });
-            }
-            try {
-                setState('note', '');
-            } catch (err) {
-                Swal.fire({
-                    type: 'error',
-                    icon: 'error',
-                    title: '清空失敗',
-                    text: '無法清除儲存內容，原草稿已保留。'
-                });
-                return;
-            }
 
-            notepad.note.val('').focus();
-            notepad.note[0].dispatchEvent(new Event('input', { bubbles: true }));
-            updateWordCountPill('');
-            if (window.MarkdownPreview && typeof window.MarkdownPreview.disable === 'function') {
-                window.MarkdownPreview.disable({ contentChanged: true });
-            }
-            if (window.HtmlPreview && typeof window.HtmlPreview.disable === 'function') {
-                window.HtmlPreview.disable({ contentChanged: true });
-            }
-            Swal.fire(
-                'Deleted!',
-                'Your notes has been deleted.',
-                'success'
-            )
-        }
-    })
+    try {
+        setState('note', '');
+    } catch (err) {
+        Swal.fire({
+            type: 'error',
+            icon: 'error',
+            title: '清空失敗',
+            text: '無法清除儲存內容，原草稿已保留。'
+        });
+        return false;
+    }
+
+    notepad.note.val('').focus();
+    notepad.note[0].dispatchEvent(new Event('input', { bubbles: true }));
+    updateWordCountPill('');
+    if (window.MarkdownPreview && typeof window.MarkdownPreview.disable === 'function') {
+        window.MarkdownPreview.disable({ contentChanged: true });
+    }
+    if (window.HtmlPreview && typeof window.HtmlPreview.disable === 'function') {
+        window.HtmlPreview.disable({ contentChanged: true });
+    }
+    return true;
 }
 
 let focusModeHoverTimer = null;
