@@ -93,9 +93,45 @@ window.ensureSwal = ensureSwal;
 window.loadScript = loadScript;
 
 function getFileName(text = '') {
-    const firstLine = String(text).split(/[\r\n]/, 1)[0].trim();
-    return (firstLine || 'Notes-' + getCurrentDate()) + '.txt';
+    const source = String(text);
+    const firstLine = source.split(/[\r\n]/, 1)[0].trim();
+    return (firstLine || 'Notes-' + getCurrentDate()) + '.' + detectDownloadExtension(source);
 }
+
+function detectDownloadExtension(text) {
+    const source = text.trimStart();
+
+    if (source.startsWith('{') || source.startsWith('[')) {
+        try {
+            JSON.parse(source);
+            return 'json';
+        } catch {
+            // A brace or bracket alone is not enough to identify JSON.
+        }
+    }
+
+    if (/^<\?(?:php\b|=)/i.test(source)) return 'php';
+    if (/^(?:<\?xml\s[^?]*\?>\s*)?<svg(?=[\s/>])/i.test(source)) return 'svg';
+    if (/^<\?xml\s/.test(source)) return 'xml';
+    if (/^(?:<!doctype\s+html\b|<(?:html|head|body|meta|link|title|script|style|main|article|section|header|footer|div|span|p|h[1-6]|a|img|br|button|form|input|ul|ol|li|pre|table)(?=[\s/>]))/i.test(source)) return 'html';
+
+    const interpreter = /^#![^\r\n]*[\/ \t](python(?:3(?:\.\d+)?)?|bash|sh)(?=[ \t\r\n]|$)/.exec(source)?.[1];
+    if (interpreter) return interpreter.startsWith('python') ? 'py' : 'sh';
+    if (/^%YAML[ \t]+\d+\.\d+\b/.test(source)) return 'yaml';
+    if (/^(?:(?:async[ \t]+)?def[ \t]+\w+[ \t]*\(|from[ \t]+[\w.]+[ \t]+import[ \t]+)/.test(source)) return 'py';
+    if (/^(?:export[ \t]+)?(?:interface[ \t]+[$\w]+[ \t]*[<{]|type[ \t]+[$\w]+[ \t]*[<=]|import[ \t]+type[ \t]+)/.test(source)) return 'ts';
+    if (/^(?:export[ \t]+)?(?:(?:const|let|var)[ \t]+[$\w]+[ \t]*=[^=]|(?:async[ \t]+)?function[ \t]+[$\w]+[ \t]*\()/.test(source)) return 'js';
+    if (/^(?:[.#]?[a-z][\w-]*|\*)[ \t]*\{\s*[-a-z][\w-]*[ \t]*:/i.test(source)) return 'css';
+
+    if (/^[ \t]{0,3}(?:#{1,6}[ \t]+\S|`{3,}|~{3,}|>[ \t]+\S|(?:[-+*]|\d+[.)])[ \t]+\S)/m.test(source)
+        || /^\S[^\r\n]*\r?\n[ \t]*(?:={2,}|-{2,})[ \t]*$/m.test(source)
+        || /\[[^\[\]\r\n]+\]\([^\r\n)]*\)|\*\*[^*\r\n]+\*\*|__[^_\r\n]+__/.test(source)) {
+        return 'md';
+    }
+
+    return 'txt';
+}
+
 function getCurrentDate() {
     const currentDate = new Date();
 

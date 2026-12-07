@@ -11,7 +11,7 @@ Fork 自 [amitmerchant1990/notepad](https://github.com/amitmerchant1990/notepad)
 ## 编辑与工具
 
 - **自动保存**：草稿存于浏览器 `localStorage`，重开仍保留；Tabbypad 使用 IndexedDB。清除网站数据会移除本地内容，重要笔记请另行备份。
-- **下载与复制**：一键复制全文或下载 `.txt`；文件名取第一行，若第一行为空则使用 `Notes-DD-MM-YYYY.txt`。
+- **下载与复制**：一键复制全文或下载原文。按内容识别扩展名，例如 Markdown `.md`、HTML `.html`、JSON `.json`；无法识别时使用 `.txt`。文件名取第一行，若第一行为空则使用 `Notes-DD-MM-YYYY` 加上扩展名。
 - **外观**：浅色／深色／跟随系统，字体、字号、行高、纸张纹理、最佳行宽、拼写检查与 Tab 缩进皆可调整。
 - **字数摘要**：右下角显示总字符、中文字数与英文词数，可隐藏。总字符按 Unicode code point 计算（含空格与换行），中文按汉字逐字、英文按字母词段计数；复合 emoji 不一定只计一字。
 - 浮动窗口仅在桌面显示，手机与平板隐藏，包含 iPad 桌面版网站模式。桌面优先使用 Document Picture-in-Picture，否则打开普通弹窗。另提供专注与全屏模式。
@@ -101,7 +101,7 @@ Fork 自 [amitmerchant1990/notepad](https://github.com/amitmerchant1990/notepad)
 
 | 功能 | Windows／Linux | macOS |
 | :--- | :--- | :--- |
-| 下载 `.txt` | Ctrl+S | Cmd+S |
+| 下载原文 | Ctrl+S | Cmd+S |
 | 呒虾米 | Ctrl+B | Cmd+B |
 | 语音转文字 | Ctrl+M | Cmd+M |
 | 复制全文 | Alt+C | Option+C |

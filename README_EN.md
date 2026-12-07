@@ -11,7 +11,7 @@ Forked from [amitmerchant1990/notepad](https://github.com/amitmerchant1990/notep
 ## Editor & Tools
 
 - **Autosave**: Drafts persist in browser `localStorage`; Tabbypad uses IndexedDB. Clearing site data removes local content; keep separate backups of important notes.
-- **Download and copy**: Copy the entire note or download `.txt`. The filename uses the first line, falling back to `Notes-DD-MM-YYYY.txt` when that line is blank.
+- **Download and copy**: Copy the entire note or download the unchanged source. The content determines the extension, such as `.md` for Markdown, `.html` for HTML, or `.json` for JSON. Unrecognized content uses `.txt`. The filename uses the first line, or `Notes-DD-MM-YYYY` if that line is blank, followed by the extension.
 - **Appearance**: Light, dark, or system theme; fonts, size, line height, paper textures, optimal line width, spellcheck, and Tab indentation.
 - **Count summary**: Optional bottom-right totals for characters, Chinese characters, and English words. Characters count Unicode code points, including whitespace; Chinese counts individual Han characters, English counts letter-based words. Compound emoji may count as more than one character.
 - Floating windows are desktop-only. The icon is hidden on phones and tablets, including iPad desktop-site mode. Desktop browsers use Document Picture-in-Picture when available, otherwise a regular popup. Focus and fullscreen modes remain available.
@@ -101,7 +101,7 @@ Build and verification commands are in the [lab development section](README.md#ç
 
 | Action | Windows / Linux | macOS |
 | :--- | :--- | :--- |
-| Download `.txt` | Ctrl+S | Cmd+S |
+| Download source | Ctrl+S | Cmd+S |
 | Boshiamy IME | Ctrl+B | Cmd+B |
 | Dictation | Ctrl+M | Cmd+M |
 | Copy all | Alt+C | Option+C |

@@ -11,7 +11,7 @@ Fork 自 [amitmerchant1990/notepad](https://github.com/amitmerchant1990/notepad)
 ## 編輯與工具
 
 - **自動儲存**：草稿存於瀏覽器 `localStorage`，重開仍保留；Tabbypad 使用 IndexedDB。清除網站資料會移除本機內容，重要筆記請另行備份。
-- **下載與複製**：一鍵複製全文或下載 `.txt`；檔名取第一行，若第一行空白則使用 `Notes-DD-MM-YYYY.txt`。
+- **下載與複製**：一鍵複製全文或下載原文。依內容辨識副檔名，例如 Markdown `.md`、HTML `.html`、JSON `.json`；無法辨識時用 `.txt`。檔名取第一行，若第一行空白則使用 `Notes-DD-MM-YYYY` 加上副檔名。
 - **外觀**：淺色／深色／跟隨系統，字型、字級、行高、紙張紋理、最佳行寬、拼字檢查與 Tab 縮排皆可調整。
 - **字數摘要**：右下角顯示總字元、中文字數與英文詞數，可隱藏。總字元按 Unicode code point 計算（含空白與換行），中文逐漢字、英文按字母詞段計數；組合 emoji 不一定只計一字。
 - 浮動視窗僅在桌面顯示，手機與平板隱藏，包含 iPad 桌面版網站模式。桌面優先使用 Document Picture-in-Picture，否則開啟一般彈窗。另提供專注與全螢幕模式。
@@ -100,7 +100,7 @@ Fork 自 [amitmerchant1990/notepad](https://github.com/amitmerchant1990/notepad)
 
 | 功能 | Windows／Linux | macOS |
 | :--- | :--- | :--- |
-| 下載 `.txt` | Ctrl+S | Cmd+S |
+| 下載原文 | Ctrl+S | Cmd+S |
 | 嘸蝦米 | Ctrl+B | Cmd+B |
 | 語音轉文字 | Ctrl+M | Cmd+M |
 | 複製全文 | Alt+C | Option+C |
@@ -166,7 +166,7 @@ npm run release
 ## 部署與維護
 
 - 完整部署靜態目錄至 HTTP／HTTPS，不需 PHP／Redis；離線功能須 HTTPS 或 localhost 並完成首次快取。升級時同步刪除已移除的舊檔（含雲端同步後端），勿只覆蓋新檔。Nginx／Tengine 使用 HTTP/2 時保留 `keepalive_timeout 60s;`，勿設為 `0`。
-- 主頁 `sw.js` 快取為 `v103`；變更資源時同步更新對應 URL 與快取清單。完整部署 `js/ime/v89/`，不要混用模組版本。Tabbypad 共用 `NotesDB` v2，舊分頁阻擋升級時須關閉或重新整理，不需清除資料。AI-RegExr 與 Editor Lab 有獨立 Service Worker，主頁不攔截其請求；各工具的資源須由各自建置流程更新。
+- 主頁 `sw.js` 快取為 `v104`；變更資源時同步更新對應 URL 與快取清單。完整部署 `js/ime/v89/`，不要混用模組版本。Tabbypad 共用 `NotesDB` v2，舊分頁阻擋升級時須關閉或重新整理，不需清除資料。AI-RegExr 與 Editor Lab 有獨立 Service Worker，主頁不攔截其請求；各工具的資源須由各自建置流程更新。
 - PCRE2 固定來源與雜湊見 `vendor-manifest.json`，授權見 [PCRE2 LICENCE](ai-regexr/vendor/pcre2/LICENCE.md)；請透過建置流程重建，不手改產生的膠水程式。
 - 圖示來源為 `img/lazydraft-icon.svg`；安裝開發工具與 Chrome 後執行 `node scripts/build-icons.mjs`。變更共用圖示後也須執行 `npm run release`。
 - 保留既有 PWA 身分、儲存鍵與資料庫名稱。安裝入口與提示由瀏覽器管理，頁面不提供自訂安裝按鈕。更新不需卸載或清除網站資料；桌面捷徑名稱／圖示更新由瀏覽器與系統管理。
