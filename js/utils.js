@@ -1,3 +1,4 @@
+"use strict";
 function loadScript(src) {
     return new Promise((resolve, reject) => {
         const existing = document.querySelector(`script[src="${src}"]`);
@@ -20,7 +21,6 @@ function loadScript(src) {
         document.body.appendChild(s);
     });
 }
-
 let swalLoadingPromise = null;
 function ensureSwal() {
     if (typeof window.Sweetalert2 !== 'undefined') {
@@ -31,7 +31,8 @@ function ensureSwal() {
     }
     // Resolve readiness only: the SweetAlert2 constructor itself is thenable.
     swalLoadingPromise = loadScript('js/libraries/sweetalert2.all.min.js').then(() => {
-        if (!window.Sweetalert2) throw new Error('SweetAlert2 did not initialize');
+        if (!window.Sweetalert2)
+            throw new Error('SweetAlert2 did not initialize');
     }).catch(err => {
         swalLoadingPromise = null;
         console.error('Failed to lazy load SweetAlert2:', err);
@@ -39,105 +40,70 @@ function ensureSwal() {
     });
     return swalLoadingPromise;
 }
-
-// Transparent SweetAlert2 Proxy for load-on-demand
-const Swal = new Proxy(function () {}, {
-    apply(target, thisArg, args) {
-        return ensureSwal().then(() => window.Sweetalert2.apply(thisArg, args));
-    },
-    get(target, prop) {
-        if (typeof window.Sweetalert2 !== 'undefined' && window.Sweetalert2) {
-            const value = window.Sweetalert2[prop];
-            return typeof value === 'function' ? value.bind(window.Sweetalert2) : value;
-        }
-        if (prop === 'fire') {
-            return function (...args) {
-                return ensureSwal().then(() => window.Sweetalert2.fire(...args));
-            };
-        }
-        if (prop === 'DismissReason') {
-            return Object.freeze({
-                cancel: 'cancel',
-                backdrop: 'backdrop',
-                close: 'close',
-                esc: 'esc',
-                timer: 'timer'
-            });
-        }
-        if (prop === 'isVisible') {
-            return function () {
-                return typeof window.Sweetalert2 !== 'undefined' && window.Sweetalert2.isVisible ? window.Sweetalert2.isVisible() : false;
-            };
-        }
-        if (prop === 'close') {
-            return function (...args) {
-                if (typeof window.Sweetalert2 !== 'undefined' && window.Sweetalert2.close) {
-                    window.Sweetalert2.close(...args);
-                }
-            };
-        }
-        return function (...args) {
-            return ensureSwal().then(() => {
-                const realSwal = window.Sweetalert2;
-                if (typeof realSwal[prop] === 'function') {
-                    return realSwal[prop].apply(realSwal, args);
-                }
-                return realSwal[prop];
-            });
-        };
-    }
-});
+async function fireAlert(options) {
+    await ensureSwal();
+    return window.Sweetalert2.fire(options);
+}
+const Swal = {
+    fire: fireAlert,
+    isVisible: () => window.Sweetalert2?.isVisible() ?? false,
+    close: () => window.Sweetalert2?.close(),
+    DismissReason: Object.freeze({
+        cancel: 'cancel', backdrop: 'backdrop', close: 'close', esc: 'esc', timer: 'timer'
+    })
+};
 window.Swal = Swal;
 window.swal = Swal;
 window.ensureSwal = ensureSwal;
 window.loadScript = loadScript;
-
 function getFileName(text = '') {
     const source = String(text);
     const firstLine = source.split(/[\r\n]/, 1)[0].trim();
     return (firstLine || 'Notes-' + getCurrentDate()) + '.' + detectDownloadExtension(source);
 }
-
 function detectDownloadExtension(text) {
     const source = text.trimStart();
-
     if (source.startsWith('{') || source.startsWith('[')) {
         try {
             JSON.parse(source);
             return 'json';
-        } catch {
+        }
+        catch {
             // A brace or bracket alone is not enough to identify JSON.
         }
     }
-
-    if (/^<\?(?:php\b|=)/i.test(source)) return 'php';
-    if (/^(?:<\?xml\s[^?]*\?>\s*)?<svg(?=[\s/>])/i.test(source)) return 'svg';
-    if (/^<\?xml\s/.test(source)) return 'xml';
-    if (/^(?:<!doctype\s+html\b|<(?:html|head|body|meta|link|title|script|style|main|article|section|header|footer|div|span|p|h[1-6]|a|img|br|button|form|input|ul|ol|li|pre|table)(?=[\s/>]))/i.test(source)) return 'html';
-
+    if (/^<\?(?:php\b|=)/i.test(source))
+        return 'php';
+    if (/^(?:<\?xml\s[^?]*\?>\s*)?<svg(?=[\s/>])/i.test(source))
+        return 'svg';
+    if (/^<\?xml\s/.test(source))
+        return 'xml';
+    if (/^(?:<!doctype\s+html\b|<(?:html|head|body|meta|link|title|script|style|main|article|section|header|footer|div|span|p|h[1-6]|a|img|br|button|form|input|ul|ol|li|pre|table)(?=[\s/>]))/i.test(source))
+        return 'html';
     const interpreter = /^#![^\r\n]*[\/ \t](python(?:3(?:\.\d+)?)?|bash|sh)(?=[ \t\r\n]|$)/.exec(source)?.[1];
-    if (interpreter) return interpreter.startsWith('python') ? 'py' : 'sh';
-    if (/^%YAML[ \t]+\d+\.\d+\b/.test(source)) return 'yaml';
-    if (/^(?:(?:async[ \t]+)?def[ \t]+\w+[ \t]*\(|from[ \t]+[\w.]+[ \t]+import[ \t]+)/.test(source)) return 'py';
-    if (/^(?:export[ \t]+)?(?:interface[ \t]+[$\w]+[ \t]*[<{]|type[ \t]+[$\w]+[ \t]*[<=]|import[ \t]+type[ \t]+)/.test(source)) return 'ts';
-    if (/^(?:export[ \t]+)?(?:(?:const|let|var)[ \t]+[$\w]+[ \t]*=[^=]|(?:async[ \t]+)?function[ \t]+[$\w]+[ \t]*\()/.test(source)) return 'js';
-    if (/^(?:[.#]?[a-z][\w-]*|\*)[ \t]*\{\s*[-a-z][\w-]*[ \t]*:/i.test(source)) return 'css';
-
+    if (interpreter)
+        return interpreter.startsWith('python') ? 'py' : 'sh';
+    if (/^%YAML[ \t]+\d+\.\d+\b/.test(source))
+        return 'yaml';
+    if (/^(?:(?:async[ \t]+)?def[ \t]+\w+[ \t]*\(|from[ \t]+[\w.]+[ \t]+import[ \t]+)/.test(source))
+        return 'py';
+    if (/^(?:export[ \t]+)?(?:interface[ \t]+[$\w]+[ \t]*[<{]|type[ \t]+[$\w]+[ \t]*[<=]|import[ \t]+type[ \t]+)/.test(source))
+        return 'ts';
+    if (/^(?:export[ \t]+)?(?:(?:const|let|var)[ \t]+[$\w]+[ \t]*=[^=]|(?:async[ \t]+)?function[ \t]+[$\w]+[ \t]*\()/.test(source))
+        return 'js';
+    if (/^(?:[.#]?[a-z][\w-]*|\*)[ \t]*\{\s*[-a-z][\w-]*[ \t]*:/i.test(source))
+        return 'css';
     if (/^[ \t]{0,3}(?:#{1,6}[ \t]+\S|`{3,}|~{3,}|>[ \t]+\S|(?:[-+*]|\d+[.)])[ \t]+\S)/m.test(source)
         || /^\S[^\r\n]*\r?\n[ \t]*(?:={2,}|-{2,})[ \t]*$/m.test(source)
         || /\[[^\[\]\r\n]+\]\([^\r\n)]*\)|\*\*[^*\r\n]+\*\*|__[^_\r\n]+__/.test(source)) {
         return 'md';
     }
-
     return 'txt';
 }
-
 function getCurrentDate() {
     const currentDate = new Date();
-
     return currentDate.getDate() + '-' + (currentDate.getMonth() + 1) + '-' + currentDate.getFullYear();
 }
-
 function showToast(message, ownerDocument = document) {
     let toast = ownerDocument.getElementById('toast');
     if (!toast) {
@@ -148,33 +114,24 @@ function showToast(message, ownerDocument = document) {
     toast.setAttribute('role', 'status');
     toast.className = 'show';
     toast.innerHTML = message;
-    
     setTimeout(function () {
         toast.className = toast.className.replace('show', '');
     }, 2000);
 }
-
-function debounce(func, wait, immediate) {
+function debounce(func, wait, immediate = false) {
     let timeout;
     return function () {
-        let context = this;
-        let args = arguments;
-        let later = function () {
-            timeout = null;
-            if (!immediate) {
-                func.apply(context, args);
-            }
-        };
-
-        let callNow = immediate && !timeout;
+        const callNow = immediate && !timeout;
         clearTimeout(timeout);
-        timeout = setTimeout(later, wait);
-        if (callNow) {
-            func.apply(context, args);
-        }
+        timeout = window.setTimeout(() => {
+            timeout = undefined;
+            if (!immediate)
+                func.call(this);
+        }, wait);
+        if (callNow)
+            func.call(this);
     };
 }
-
 function saveTextAsFile(textToWrite, fileNameToSaveAs) {
     let textFileAsBlob = new Blob([textToWrite], { type: 'text/plain' });
     let downloadLink = document.createElement('a');
@@ -190,19 +147,16 @@ function saveTextAsFile(textToWrite, fileNameToSaveAs) {
         window.URL.revokeObjectURL(downloadLink.href);
     }, 100);
 }
-
 function getPWADisplayMode() {
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
-
     if (document.referrer.startsWith('android-app://')) {
         return 'twa';
-    } else if (navigator.standalone || isStandalone) {
+    }
+    else if (navigator.standalone || isStandalone) {
         return 'standalone';
     }
-
     return 'browser';
 }
-
 function syncTextareaContainerTheme() {
     const isDark = document.body ? document.body.classList.contains('dark') : false;
     const container = document.getElementById('textareaContainer') || window._appTextareaContainer;
@@ -211,7 +165,6 @@ function syncTextareaContainerTheme() {
     }
 }
 window.syncTextareaContainerTheme = syncTextareaContainerTheme;
-
 function enableDarkMode(lightmodeText, darkMetaColor, metaThemeColor) {
     $(document.body).addClass('dark');
     syncTextareaContainerTheme();
@@ -221,7 +174,6 @@ function enableDarkMode(lightmodeText, darkMetaColor, metaThemeColor) {
     metaThemeColor.setAttribute('content', darkMetaColor);
     localStorage.setItem('mode', 'dark');
 }
-
 function enableLightMode(darkmodeText, lightMetaColor, metaThemeColor) {
     $(document.body).removeClass('dark');
     syncTextareaContainerTheme();
@@ -231,38 +183,31 @@ function enableLightMode(darkmodeText, lightMetaColor, metaThemeColor) {
     metaThemeColor.setAttribute('content', lightMetaColor);
     localStorage.setItem('mode', 'light');
 }
-
 function enableDeviceTheme(themeConfig) {
     if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-        enableDarkMode(themeConfig.lightmodeText, themeConfig.darkMetaColor, themeConfig.metaThemeColor)
-    } else {
-        enableLightMode(themeConfig.darkmodeText, themeConfig.lightMetaColor, themeConfig.metaThemeColor)
+        enableDarkMode(themeConfig.lightmodeText, themeConfig.darkMetaColor, themeConfig.metaThemeColor);
     }
-
+    else {
+        enableLightMode(themeConfig.darkmodeText, themeConfig.lightMetaColor, themeConfig.metaThemeColor);
+    }
     localStorage.setItem('mode', 'device');
 }
-
 function resetFontSize(defaultFontSize) {
     $('#note').css('font-size', defaultFontSize + "px");
     $('#fontSize').val(defaultFontSize);
 }
-
 function resetLineHeight(defaultLineHeight) {
     $('#note').css('line-height', defaultLineHeight + "px");
     $('#lineHeight').val(defaultLineHeight);
 }
-
 function resetFontWeight(defaultFontWeight) {
     $('#note').css('font-weight', defaultFontWeight);
     $('#fontWeight').val(defaultFontWeight);
 }
-
 function resetShowWordCountPill(defaultShowWordCountPill) {
     defaultShowWordCountPill === 'Yes' ? $('.word-count-container').show() : $('.word-count-container').hide();
     $('#showWordCountPill').prop('checked', defaultShowWordCountPill === 'Yes');
 }
-
-
 function resetTexture(defaultTexture) {
     $(document.body).removeClass('dotted-paper');
     $(document.body).removeClass('graph-paper');
@@ -275,23 +220,19 @@ function resetTexture(defaultTexture) {
     $(document.body).removeClass('marble-paper');
     $('#texture').val(defaultTexture);
 }
-
 function resetFont(defaultFont) {
     $('#note').removeClass('dyslexic monospaced serif handwritten humanist pixel typewriter crayon');
     $('#font').val(defaultFont);
 }
-
 function resetOptimalLineLength(defaultEditorPadding, defaultOption) {
     const textArea = document.getElementById('note');
-    textArea.style.padding = defaultEditorPadding;
+    if (textArea)
+        textArea.style.padding = defaultEditorPadding;
     $('#optimalLineLength').prop('checked', defaultOption);
 }
-
 /**
  * Counts Unicode code points, Han characters, and English words separately.
  * Whitespace contributes only to the total; internal apostrophes/hyphens join English words.
- * @param {string} str
- * @returns {{ characters: number, chinese: number, english: number }}
  */
 function countText(str) {
     let characters = 0;
@@ -300,20 +241,18 @@ function countText(str) {
     const hanCharacter = /[\p{Unified_Ideograph}〇]/u;
     for (const character of str) {
         characters++;
-        if (hanCharacter.test(character)) chinese++;
+        if (hanCharacter.test(character))
+            chinese++;
     }
     for (const match of str.matchAll(/[a-z]+(?:['’\-\u2010\u2011][a-z]+)*/gi)) {
         english++;
     }
     return { characters, chinese, english };
 }
-
 function calculateCharactersAndWords(str) {
     const { characters, chinese, english } = countText(str);
     return `共 ${characters} 字元 · 中文 ${chinese} 字 · 英文 ${english} 詞`;
 }
-
-
 function copyNotesToClipboard(note) {
     navigator.clipboard.writeText(note).then(function () {
         Swal.fire({
@@ -341,32 +280,23 @@ function copyNotesToClipboard(note) {
         });
     });
 }
-
-function toggleTheme({
-    lightmodeText, 
-    darkmodeText, 
-    lightMetaColor, 
-    darkMetaColor, 
-    metaThemeColor
-}) {
+function toggleTheme({ lightmodeText, darkmodeText, lightMetaColor, darkMetaColor, metaThemeColor }) {
     get(document.body).toggleClass('dark');
     let bodyClass = get(document.body).attr('class');
-
     if (bodyClass === 'dark') {
-        enableDarkMode(lightmodeText, darkMetaColor, metaThemeColor)
-    } else {
-        enableLightMode(darkmodeText, lightMetaColor, metaThemeColor)
+        enableDarkMode(lightmodeText, darkMetaColor, metaThemeColor);
     }
-
+    else {
+        enableLightMode(darkmodeText, lightMetaColor, metaThemeColor);
+    }
     setState('isUserPreferredTheme', 'true');
 }
-
 function deleteNotes() {
     const { notepad } = selector();
-
     try {
         setState('note', '');
-    } catch (err) {
+    }
+    catch (err) {
         Swal.fire({
             type: 'error',
             icon: 'error',
@@ -375,7 +305,6 @@ function deleteNotes() {
         });
         return false;
     }
-
     notepad.note.val('').focus();
     notepad.note[0].dispatchEvent(new Event('input', { bubbles: true }));
     updateWordCountPill('');
@@ -387,18 +316,15 @@ function deleteNotes() {
     }
     return true;
 }
-
-let focusModeHoverTimer = null;
-
 function toggleFocusMode(notepad) {
     const navbar = document.querySelector('.navbar');
     const bodyElement = document.body;
     const textArea = document.getElementById('note');
     const closeButton = document.getElementById('focusModeCloseButton');
-    
+    if (!navbar || !textArea || !closeButton)
+        return;
     // Check if focus mode is currently active
     const isFocusMode = document.documentElement.hasAttribute('data-focus-mode');
-    
     if (!isFocusMode) {
         // Entering focus mode
         document.documentElement.setAttribute('data-focus-mode', 'true');
@@ -406,71 +332,68 @@ function toggleFocusMode(notepad) {
         bodyElement.style.paddingTop = '0';
         textArea.style.borderRight = 'none';
         textArea.style.borderLeft = 'none';
-        
         // Show close button
         closeButton.style.display = 'block';
-
         // Hide toast popup
         const toastPopup = document.querySelector('.toast-popup');
         if (toastPopup) {
             toastPopup.classList.remove('show');
         }
-        
         notepad.bottomLine.hide();
-
         // Keep focus on preview if active, else textarea
         if (window.MarkdownPreview && typeof window.MarkdownPreview.focus === 'function' && window.MarkdownPreview.isEnabled()) {
             window.MarkdownPreview.focus();
-        } else if (window.HtmlPreview && typeof window.HtmlPreview.focus === 'function' && window.HtmlPreview.isEnabled()) {
+        }
+        else if (window.HtmlPreview && typeof window.HtmlPreview.focus === 'function' && window.HtmlPreview.isEnabled()) {
             window.HtmlPreview.focus();
-        } else {
+        }
+        else {
             textArea.focus();
         }
-    } else {
+    }
+    else {
         // Exiting focus mode
         turnOffFocusMode(notepad);
     }
 }
-
 // a function for turning off focus mode
 function turnOffFocusMode(notepad) {
     const navbar = document.querySelector('.navbar');
     const bodyElement = document.body;
     const textArea = document.getElementById('note');
     const closeButton = document.getElementById('focusModeCloseButton');
-    
+    if (!navbar || !textArea || !closeButton)
+        return;
     // Remove focus mode
     document.documentElement.removeAttribute('data-focus-mode');
-    
     // Hide close button
     closeButton.style.display = 'none';
-    
     // Reset styles
     navbar.style.display = '';
     bodyElement.style.paddingTop = '';
     textArea.style.borderRight = '';
     textArea.style.borderLeft = '';
-    
     if (localStorage.getItem('userChosenWordCountPillSelected') === 'Yes' || selector().defaultConfig.defaultShowWordCountPill === 'Yes') {
         notepad.bottomLine.show();
     }
-
     // Keep focus on preview if active, else textarea
     if (window.MarkdownPreview && typeof window.MarkdownPreview.focus === 'function' && window.MarkdownPreview.isEnabled()) {
         window.MarkdownPreview.focus();
-    } else if (window.HtmlPreview && typeof window.HtmlPreview.focus === 'function' && window.HtmlPreview.isEnabled()) {
+    }
+    else if (window.HtmlPreview && typeof window.HtmlPreview.focus === 'function' && window.HtmlPreview.isEnabled()) {
         window.HtmlPreview.focus();
-    } else {
+    }
+    else {
         textArea.focus();
     }
 }
-
 function toggleFullScreen() {
     if (!document.fullscreenElement) {
         document.documentElement.requestFullscreen();
         $('#arrowPointsOut').hide();
         $('#arrowPointsIn').show();
-    } else {
+    }
+    else {
         if (document.exitFullscreen) {
             document.exitFullscreen();
             $('#arrowPointsIn').hide();
@@ -478,21 +401,20 @@ function toggleFullScreen() {
         }
     }
 }
-
 function shareNotes(textToShare) {
     if (navigator.share) {
         navigator.share({
             text: textToShare,
             url: window.location.href,
         })
-        .then( () => console.log("Successful share"))
-        .catch(e => console.log("Error sharing:", e))
+            .then(() => console.log("Successful share"))
+            .catch(e => console.log("Error sharing:", e));
     }
 }
-
-function updateWordCountPill (note = '') {
+function updateWordCountPill(note = '') {
     // The editor container may have been adopted into a floating document.
     const counter = window._appTextareaContainer?.querySelector('#wordCount')
         || document.getElementById('wordCount');
-    if (counter) counter.textContent = calculateCharactersAndWords(note);
+    if (counter)
+        counter.textContent = calculateCharactersAndWords(note);
 }

@@ -1,3 +1,4 @@
+"use strict";
 const EMOJI = [
     '+1',
     '-1',
@@ -882,17 +883,15 @@ const EMOJI = [
     'zero',
     'zzz',
 ];
-
 const REGEX_EMOJI = /:(\w+):/g;
-
-this.replacer = function(match, name){
-  if (EMOJI.indexOf(name) > -1) {
-    return '<img class="emoji" src="./img/emoji/'+name+'.png" title="'+name+'" height="20px">';
-  } else {
-    return match;
-  }
-}
-
+window.replacer = function (match, name) {
+    if (EMOJI.indexOf(name) > -1) {
+        return '<img class="emoji" src="./img/emoji/' + name + '.png" title="' + name + '" height="20px">';
+    }
+    else {
+        return match;
+    }
+};
 function replaceWithEmojis(emoji) {
-  return emoji.replace(REGEX_EMOJI, this.replacer);
+    return emoji.replace(REGEX_EMOJI, (this || window).replacer);
 }

@@ -120,12 +120,13 @@ python3 -m http.server 8000
 
 Tabbypad browser modules use `.js`; the shared core is `js/tabbypad/backup-core.js`. Static hosts must serve `.js` as `text/javascript` or `application/javascript`. Browsers reject module responses with `application/octet-stream`. Deploy HTML, JavaScript, and `sw.js` together to avoid mixing old and new module paths.
 
-Developer tools require Node.js; ordinary static deployment does not:
+Use Node.js 26 for development. Edit the `.ts` sources, run `npm run build`, and commit the adjacent `.js` outputs, AI-RegExr release manifest and service workers together. Browsers load the compiled `.js` files. Node.js and Playwright run the tools and tests directly. Editor Lab has a separate build.
 
 ```sh
 npm ci --ignore-scripts
-npm test                        # Unit tests
-npm run typecheck               # Strict DOM/Worker checks
+npm run build                   # Compile browser code and refresh AI-RegExr offline assets
+npm test                        # Build and run unit tests
+npm run typecheck               # Strict checks for pages, workers, tools and tests without emitting files
 npx playwright install chrome msedge
 npm run test:ime:browser         # Actual Chrome/Edge IME/QR acceptance
 npm run bench:ime                # 20 warm-cache reloads; every activation must be <50ms
@@ -148,9 +149,9 @@ npm run release
 ## Deployment & Maintenance
 
 - Deploy the complete static directory over HTTP/HTTPS; PHP/Redis are not required. Offline support requires HTTPS or localhost and a completed initial cache. Upgrades must also delete obsolete files, including the retired cloud-sync backend, rather than only overlay new files. With Nginx/Tengine HTTP/2, keep `keepalive_timeout 60s;`, never `0`.
-- Root `sw.js` uses cache `v92`; synchronize changed asset URLs and cache entries. Deploy all of `js/ime/v89/` without mixing module versions. Tabbypad shares `NotesDB` v2; close or reload older tabs if they block an upgrade, without clearing data. AI-RegExr and Editor Lab have separate Service Workers, bypassed by the root worker. Update each tool through its own build process.
+- Root `sw.js` uses cache `v105`; synchronize changed asset URLs and cache entries in `sw.ts`. Deploy all of `js/ime/v89/` without mixing module versions. Tabbypad shares `NotesDB` v2; close or reload older tabs if they block an upgrade, without clearing data. AI-RegExr and Editor Lab have separate Service Workers, bypassed by the root worker. Update each tool through its own build process.
 - PCRE2 source pins and hashes are in `vendor-manifest.json`; see [PCRE2 LICENCE](ai-regexr/vendor/pcre2/LICENCE.md). Rebuild through tooling rather than hand-editing generated glue.
-- Icon source: `img/lazydraft-icon.svg`. With developer tools and Chrome installed, run `node scripts/build-icons.mjs`; shared icon changes also require `npm run release`.
+- Icon source: `img/lazydraft-icon.svg`. With developer tools and Chrome installed, run `node scripts/build-icons.mts`; shared icon changes also require `npm run release`.
 - Preserve the existing PWA identity, storage keys, and database names. Installation entry points and prompts are browser-managed; the page has no custom install button. Updates do not require uninstalling or clearing site data; shortcut name/icon refresh is browser/OS-managed.
 
 ## License

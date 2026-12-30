@@ -1,5 +1,5 @@
 {
-  "version": "regexr-v38b8a5b5b94f",
+  "version": "regexr-v6dbab0766b4f",
   "assetCount": 17,
   "assets": [
     {
@@ -24,48 +24,48 @@
     },
     {
       "path": "js/app.js",
-      "size": 20030,
-      "sha256": "100c8b3e094b6f20b201ac9b0ac1f845cdce5af4f09c5762be13a70f6ffa9064"
+      "size": 19083,
+      "sha256": "bc135976a42d64fbbce8f8047ef9aa0b48724c803a80f56a40d75d1a54030282"
     },
     {
       "path": "js/contracts.js",
-      "size": 1200,
-      "sha256": "fad8915d73e269adf2f13c8dd2ebb42e2bbaae08c2cf7cca01b62a3e907e799e"
+      "size": 418,
+      "sha256": "177956e743c986c81c99ca15a017a32bd1d654f039853fdfb32b0e7a20a39c1d"
     },
     {
       "path": "js/engines/javascript.js",
-      "size": 3833,
-      "sha256": "6e09f06e6a0119c0fd1c8e69a5530170000188e8c24a956e6bc749f575fd342d"
+      "size": 3101,
+      "sha256": "d48d703fb833b8f75f0fdd03e8e32dad630ca53d9bf1baa13306604286153617"
     },
     {
       "path": "js/engines/pcre.js",
-      "size": 12162,
-      "sha256": "83e83f48cc787d76e7934920795007273802b367f97641f866dae0270fd8919f"
+      "size": 10412,
+      "sha256": "85ebbf82cf3996423ae0521fde8cdb40f19c93731e68b59ddd69aeed77431220"
     },
     {
       "path": "js/offline.js",
-      "size": 5801,
-      "sha256": "24520a597d39892ff2ef1bb3b904da198d8199d4bdc6d7fff38e0fa101e24090"
+      "size": 4765,
+      "sha256": "1cd0ed5949a022d9f5777ef01a4496287e5cd1127c0b7579f3b9525d3306802b"
     },
     {
       "path": "js/pattern.js",
-      "size": 4005,
-      "sha256": "013523d4c7bc86abcff0cb5a2008a509b1e3266b5826cdebe73bb67fce92a776"
+      "size": 3482,
+      "sha256": "5bef8a11ac434a39098aa50247bfb7b586332edbc7b75ae8a64beeda4895ab5c"
     },
     {
       "path": "js/regex-worker.js",
-      "size": 4157,
-      "sha256": "40b16b12e377e0bac5a0740894d659c4ea529346b7831bc33022b19ce9fcc18d"
+      "size": 3299,
+      "sha256": "525bf5850aa975324c3746b08b2f795102365200be2bbfbd8e776671b5c8528f"
     },
     {
       "path": "js/render.js",
-      "size": 2416,
-      "sha256": "8f588f60b20c74623c98f9e5f6be814c81e0474d9b1d50ec1d74dad9df9db937"
+      "size": 2150,
+      "sha256": "d08187dcd40bcfa90b61e313665fa6f462cbffc4a9c6decc5e59f987e4e5415e"
     },
     {
       "path": "js/runner.js",
-      "size": 8891,
-      "sha256": "c7f615424fff1cc72152667334172ff46a7f3eca4d1be2d823508930593c5ba4"
+      "size": 6562,
+      "sha256": "daff26a616e2dec3dad3190eb580671873ee65e3ebe9169d5df8a71a8f0507ae"
     },
     {
       "path": "vendor/pcre2/LICENCE.md",

@@ -1,0 +1,16 @@
+document.getElementById('themeToggle')!.onclick = () => { toggleTheme(); };
+document.getElementById('downloadHtml')!.onclick = () => { downloadHTML(); };
+document.getElementById('downloadPdf')!.onclick = () => { downloadPDF(); };
+document.getElementById('downloadMarkdownLink')!.onclick = () => { downloadMarkdown(); };
+document.getElementById('formatBold')!.onclick = () => { toggleFormat('bold'); };
+document.getElementById('formatItalic')!.onclick = () => { toggleFormat('italic'); };
+document.getElementById('formatHeading')!.onclick = () => { toggleHeadingSmaller(); };
+document.getElementById('formatStrike')!.onclick = () => { toggleFormat('strikethrough'); };
+document.getElementById('formatQuote')!.onclick = () => { toggleBlockquote(); };
+document.getElementById('formatUnordered')!.onclick = () => { toggleUnorderedList(); };
+document.getElementById('formatOrdered')!.onclick = () => { toggleOrderedList(); };
+document.getElementById('formatLink')!.onclick = () => { drawLink(); };
+document.getElementById('formatImage')!.onclick = () => { drawImage(); };
+document.getElementById('formatTable')!.onclick = () => { drawTable(); };
+document.getElementById('formatRule')!.onclick = () => { drawHorizontalRule(); };
+document.getElementById('formatSidePanel')!.onclick = () => { toggleSidePanel(); };

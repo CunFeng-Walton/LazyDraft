@@ -119,12 +119,13 @@ python3 -m http.server 8000
 
 Tabbypad 的瀏覽器模組使用 `.js`，共用核心位於 `js/tabbypad/backup-core.js`。靜態主機須將 `.js` 以 `text/javascript` 或 `application/javascript` 回傳；模組若收到 `application/octet-stream`，瀏覽器會拒絕執行。部署時須一併更新 HTML、JavaScript 與 `sw.js`，避免混用新舊模組路徑。
 
-開發工具需要 Node.js；一般靜態部署不需安裝：
+使用 Node.js 26 開發。修改 `.ts` 原始碼後執行 `npm run build`，將產生的同名 `.js`、AI-RegExr 發行清單與 Service Worker 一併提交。瀏覽器載入 `.js`，不直接執行 TypeScript。工具與測試由 Node.js 或 Playwright 直接執行。Editor Lab 另行建置。
 
 ```sh
 npm ci --ignore-scripts
-npm test                        # 單元測試
-npm run typecheck               # DOM／Worker 嚴格型別檢查
+npm run build                   # 編譯瀏覽器程式並更新 AI-RegExr 離線資源
+npm test                        # 建置後執行單元測試
+npm run typecheck               # 嚴格檢查網頁、Worker、工具與測試，不輸出檔案
 npx playwright install chrome msedge
 npm run test:ime:browser         # 真實 Chrome／Edge IME／QR 驗收
 npm run bench:ime                # 20 次暖快取重新載入，每次啟用皆須 <50ms
@@ -166,9 +167,9 @@ npm run release
 ## 部署與維護
 
 - 完整部署靜態目錄至 HTTP／HTTPS，不需 PHP／Redis；離線功能須 HTTPS 或 localhost 並完成首次快取。升級時同步刪除已移除的舊檔（含雲端同步後端），勿只覆蓋新檔。Nginx／Tengine 使用 HTTP/2 時保留 `keepalive_timeout 60s;`，勿設為 `0`。
-- 主頁 `sw.js` 快取為 `v104`；變更資源時同步更新對應 URL 與快取清單。完整部署 `js/ime/v89/`，不要混用模組版本。Tabbypad 共用 `NotesDB` v2，舊分頁阻擋升級時須關閉或重新整理，不需清除資料。AI-RegExr 與 Editor Lab 有獨立 Service Worker，主頁不攔截其請求；各工具的資源須由各自建置流程更新。
+- 主頁 `sw.js` 快取為 `v105`；變更資源時同步更新對應 URL 與 `sw.ts` 快取清單。完整部署 `js/ime/v89/`，不要混用模組版本。Tabbypad 共用 `NotesDB` v2，舊分頁阻擋升級時須關閉或重新整理，不需清除資料。AI-RegExr 與 Editor Lab 有獨立 Service Worker，主頁不攔截其請求；各工具的資源須由各自建置流程更新。
 - PCRE2 固定來源與雜湊見 `vendor-manifest.json`，授權見 [PCRE2 LICENCE](ai-regexr/vendor/pcre2/LICENCE.md)；請透過建置流程重建，不手改產生的膠水程式。
-- 圖示來源為 `img/lazydraft-icon.svg`；安裝開發工具與 Chrome 後執行 `node scripts/build-icons.mjs`。變更共用圖示後也須執行 `npm run release`。
+- 圖示來源為 `img/lazydraft-icon.svg`；安裝開發工具與 Chrome 後執行 `node scripts/build-icons.mts`。變更共用圖示後也須執行 `npm run release`。
 - 保留既有 PWA 身分、儲存鍵與資料庫名稱。安裝入口與提示由瀏覽器管理，頁面不提供自訂安裝按鈕。更新不需卸載或清除網站資料；桌面捷徑名稱／圖示更新由瀏覽器與系統管理。
 
 ## 授權

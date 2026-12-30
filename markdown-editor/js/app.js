@@ -1,345 +1,264 @@
-/*!
-* The MIT License (MIT)
-* Copyright (c) 2016 Amit Merchant <bullredeyes@gmail.com>
- */
+"use strict";
 var cm = CodeMirror.fromTextArea(document.getElementById("plainText"), {
-  lineNumbers: true,
-  mode: "markdown",
-  viewportMargin: 100000000000,
-  lineWrapping: true,
-  autoCloseBrackets: true
+    lineNumbers: true,
+    mode: "markdown",
+    viewportMargin: 100000000000,
+    lineWrapping: true,
+    autoCloseBrackets: true
 });
-
 window.onload = function () {
-  var plainText = document.getElementById('plainText');
-  var markdownArea = document.getElementById('markdown');
-
-  const markdownText = localStorage.getItem('markdown');
-  const converter = new showdown.Converter();
-
-  // Restore theme preference from localStorage
-  const savedTheme = localStorage.getItem('theme');
-  if (savedTheme) {
-    changeTheme({ value: savedTheme });
-  } else {
-    updateThemeToggle('light');
-  }
-
-  if (markdownText) {
-    cm.setValue(markdownText);
-    
-    html = converter.makeHtml(processMarkdownWithKaTeX(markdownText));
-    markdownArea.innerHTML = replaceWithEmojis(html);
-    document.getElementById("htmlPreview").value = html;
-  }
-
-  cm.on('change', function (cMirror) {
-    // get value right from instance
-    //yourTextarea.value = cMirror.getValue();
-    var markdownText = cMirror.getValue();
-    //Md -> Preview
-    html = marked(processMarkdownWithKaTeX(markdownText), { gfm: true });
-    markdownArea.innerHTML = replaceWithEmojis(html);
-
-    //Md -> HTML
-    html = converter.makeHtml(processMarkdownWithKaTeX(markdownText));
-    document.getElementById("htmlPreview").value = html;
-
-    localStorage.setItem('markdown', markdownText);
-  });
-
-  // Keyboard shortcuts
-  document.addEventListener('keydown', function(e) {
-    // Check if we're in the CodeMirror editor
-    if (cm.hasFocus()) {
-      let handled = false;
-      
-      // Detect platform: use 'metaKey' for Mac (Cmd key) and 'ctrlKey' for others
-      const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
-      const modifierKey = isMac ? e.metaKey : e.ctrlKey;
-      
-      // Bold [Ctrl+B / Cmd+B]
-      if (modifierKey && e.key === 'b' && !e.shiftKey && !e.altKey) {
-        e.preventDefault();
-        toggleFormat('bold');
-        handled = true;
-      }
-      // Italic [Ctrl+I / Cmd+I]
-      else if (modifierKey && e.key === 'i' && !e.shiftKey && !e.altKey) {
-        e.preventDefault();
-        toggleFormat('italic');
-        handled = true;
-      }
-      // Header [Ctrl+H / Cmd+H]
-      else if (modifierKey && e.key === 'h' && !e.shiftKey && !e.altKey) {
-        e.preventDefault();
-        toggleHeadingSmaller();
-        handled = true;
-      }
-      // StrikeThrough [Ctrl+/ / Cmd+/]
-      else if (modifierKey && e.key === '/' && !e.shiftKey && !e.altKey) {
-        e.preventDefault();
-        toggleFormat('strikethrough');
-        handled = true;
-      }
-      // Create Link [Ctrl+L / Cmd+L]
-      else if (modifierKey && e.key === 'l' && !e.shiftKey && !e.altKey) {
-        e.preventDefault();
-        drawLink();
-        handled = true;
-      }
-      // Insert Image [Ctrl+Alt+I / Cmd+Alt+I]
-      else if (modifierKey && e.altKey && e.key === 'i' && !e.shiftKey) {
-        e.preventDefault();
-        drawImage();
-        handled = true;
-      }
-      // Insert Table [Ctrl+Shift+T / Cmd+Shift+T]
-      else if (modifierKey && e.shiftKey && e.key === 'T' && !e.altKey) {
-        e.preventDefault();
-        drawTable();
-        handled = true;
-      }
-      
-      if (handled) {
-        e.stopPropagation();
-      }
+    const markdownArea = document.getElementById('markdown');
+    const htmlPreview = document.querySelector('#htmlPreview');
+    const markdownText = localStorage.getItem('markdown');
+    const converter = new showdown.Converter();
+    // Restore theme preference from localStorage
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme) {
+        changeTheme({ value: savedTheme });
     }
-  });
-}
-
+    else {
+        updateThemeToggle('light');
+    }
+    if (markdownText) {
+        cm.setValue(markdownText);
+        const html = converter.makeHtml(processMarkdownWithKaTeX(markdownText));
+        markdownArea.innerHTML = replaceWithEmojis(html);
+        htmlPreview.value = html;
+    }
+    cm.on('change', function (cMirror) {
+        const markdownText = cMirror.getValue();
+        const rendered = processMarkdownWithKaTeX(markdownText);
+        markdownArea.innerHTML = replaceWithEmojis(marked(rendered, { gfm: true }));
+        htmlPreview.value = converter.makeHtml(rendered);
+        localStorage.setItem('markdown', markdownText);
+    });
+    // Keyboard shortcuts
+    document.addEventListener('keydown', function (e) {
+        // Check if we're in the CodeMirror editor
+        if (cm.hasFocus()) {
+            let handled = false;
+            // Detect platform: use 'metaKey' for Mac (Cmd key) and 'ctrlKey' for others
+            const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+            const modifierKey = isMac ? e.metaKey : e.ctrlKey;
+            // Bold [Ctrl+B / Cmd+B]
+            if (modifierKey && e.key === 'b' && !e.shiftKey && !e.altKey) {
+                e.preventDefault();
+                toggleFormat('bold');
+                handled = true;
+            }
+            // Italic [Ctrl+I / Cmd+I]
+            else if (modifierKey && e.key === 'i' && !e.shiftKey && !e.altKey) {
+                e.preventDefault();
+                toggleFormat('italic');
+                handled = true;
+            }
+            // Header [Ctrl+H / Cmd+H]
+            else if (modifierKey && e.key === 'h' && !e.shiftKey && !e.altKey) {
+                e.preventDefault();
+                toggleHeadingSmaller();
+                handled = true;
+            }
+            // StrikeThrough [Ctrl+/ / Cmd+/]
+            else if (modifierKey && e.key === '/' && !e.shiftKey && !e.altKey) {
+                e.preventDefault();
+                toggleFormat('strikethrough');
+                handled = true;
+            }
+            // Create Link [Ctrl+L / Cmd+L]
+            else if (modifierKey && e.key === 'l' && !e.shiftKey && !e.altKey) {
+                e.preventDefault();
+                drawLink();
+                handled = true;
+            }
+            // Insert Image [Ctrl+Alt+I / Cmd+Alt+I]
+            else if (modifierKey && e.altKey && e.key === 'i' && !e.shiftKey) {
+                e.preventDefault();
+                drawImage();
+                handled = true;
+            }
+            // Insert Table [Ctrl+Shift+T / Cmd+Shift+T]
+            else if (modifierKey && e.shiftKey && e.key === 'T' && !e.altKey) {
+                e.preventDefault();
+                drawTable();
+                handled = true;
+            }
+            if (handled) {
+                e.stopPropagation();
+            }
+        }
+    });
+};
 function processMarkdownWithKaTeX(markdown) {
-  // Render Markdown to HTML
-  const rawHtml = marked.parse(markdown);
-
-  // Create a temporary container to hold the HTML
-  const container = document.createElement('div');
-  container.innerHTML = rawHtml;
-
-  // Render KaTeX in the container
-  renderMathInElement(container, {
-    delimiters: [
-      { left: '$$', right: '$$', display: true },
-      { left: '\\(', right: '\\)', display: false },
-      { left: '$', right: '$', display: false } 
-    ],
-    throwOnError: false,
-  });
-
-  // Return the processed Markdown with KaTeX rendered
-  return container.innerHTML;
+    // Render Markdown to HTML
+    const rawHtml = marked.parse(markdown);
+    // Create a temporary container to hold the HTML
+    const container = document.createElement('div');
+    container.innerHTML = rawHtml;
+    // Render KaTeX in the container
+    renderMathInElement(container, {
+        delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '\\(', right: '\\)', display: false },
+            { left: '$', right: '$', display: false }
+        ],
+        throwOnError: false,
+    });
+    // Return the processed Markdown with KaTeX rendered
+    return container.innerHTML;
 }
-
-var $prev = $('#previewPanel'),
-  $markdown = $('#markdown'),
-  $syncScroll = $('#syncScroll'),
-  canScroll = true;
-
-// Retaining state in boolean since this will be more CPU friendly instead of constantly selecting on each event.
-var toggleSyncScroll = () => {
-  canScroll = true;
-
-  config.set('isSyncScroll', canScroll);
-  // If scrolling was just enabled, ensure we're back in sync by triggering window resize.
-  if (canScroll) $(window).trigger('resize');
-}
-
-$syncScroll.on('change', toggleSyncScroll);
-
-const isSyncScroll = true;
-if (isSyncScroll === true) {
-  $syncScroll.attr('checked', true);
-} else {
-  $syncScroll.attr('checked', false);
-}
-
+var $prev = $('#previewPanel'), $markdown = $('#markdown');
 /**
  * Scrollable height.
  */
 var codeScrollable = () => {
-  var info = cm.getScrollInfo(),
-    fullHeight = info.height,
-    viewHeight = info.clientHeight;
-
-  return fullHeight - viewHeight;
-}
-
+    var info = cm.getScrollInfo(), fullHeight = info.height, viewHeight = info.clientHeight;
+    return fullHeight - viewHeight;
+};
 var prevScrollable = () => {
-  var fullHeight = $markdown.height(),
-    viewHeight = $prev.height();
-
-  return fullHeight - viewHeight;
-}
-
+    var fullHeight = $markdown.height(), viewHeight = $prev.height();
+    return fullHeight - viewHeight;
+};
 /**
  * Temporarily swaps out a scroll handler.
  */
 var muteScroll = (obj, listener) => {
-  obj.off('scroll', listener);
-  obj.on('scroll', tempHandler);
-
-  var tempHandler = () => {
-    obj.off('scroll', tempHandler);
-    obj.on('scroll', listener);
-  }
-}
-
+    const tempHandler = () => {
+        obj.off('scroll', tempHandler);
+        obj.on('scroll', listener);
+    };
+    obj.off('scroll', listener);
+    obj.on('scroll', tempHandler);
+};
 /**
  * Scroll Event Listeners
  */
 var codeScroll = () => {
-  var scrollable = codeScrollable();
-  if (scrollable > 0 && canScroll) {
-    var percent = cm.getScrollInfo().top / scrollable;
-
-    // Since we'll be triggering scroll events.
-    muteScroll($prev, prevScroll);
-    $prev.scrollTop(percent * prevScrollable());
-  }
-}
-
+    var scrollable = codeScrollable();
+    if (scrollable > 0) {
+        var percent = cm.getScrollInfo().top / scrollable;
+        // Since we'll be triggering scroll events.
+        muteScroll($prev, prevScroll);
+        $prev.scrollTop(percent * prevScrollable());
+    }
+};
 cm.on('scroll', codeScroll);
 $(window).on('resize', codeScroll);
-
 var prevScroll = () => {
-  var scrollable = prevScrollable();
-  if (scrollable > 0 && canScroll) {
-    var percent = $(this).scrollTop() / scrollable;
-
-    // Since we'll be triggering scroll events.
-    muteScroll(cm, codeScroll);
-    cm.scrollTo(null, codeScrollable() * percent);
-  }
-}
-
+    var scrollable = prevScrollable();
+    if (scrollable > 0) {
+        var percent = $(window).scrollTop() / scrollable;
+        // Since we'll be triggering scroll events.
+        muteScroll(cm, codeScroll);
+        cm.scrollTo(null, codeScrollable() * percent);
+    }
+};
 $prev.on('scroll', prevScroll);
-
 // Resizable divider functionality
 const resizer = document.getElementById('resizer');
 const textPanel = document.getElementById('textPanel');
 const previewPanel = document.getElementById('previewPanel');
 const editArea = document.getElementById('editArea');
-
 let isResizing = false;
 const resizerWidth = 5;
 const minPanelRatio = 0.2;
 let panelRatio = 0.5;
 let resizeFrame = null;
 let refreshFrame = null;
-
 // Save initial panel widths to localStorage
 const savedTextWidth = localStorage.getItem('textPanelWidth');
 const savedPreviewWidth = localStorage.getItem('previewPanelWidth');
-
 if (savedTextWidth && savedPreviewWidth) {
-  const savedTextPixels = parseFloat(savedTextWidth);
-  const savedPreviewPixels = parseFloat(savedPreviewWidth);
-  const savedPanelWidth = savedTextPixels + savedPreviewPixels;
-
-  if (savedPanelWidth > 0) {
-    panelRatio = savedTextPixels / savedPanelWidth;
-  }
+    const savedTextPixels = parseFloat(savedTextWidth);
+    const savedPreviewPixels = parseFloat(savedPreviewWidth);
+    const savedPanelWidth = savedTextPixels + savedPreviewPixels;
+    if (savedPanelWidth > 0) {
+        panelRatio = savedTextPixels / savedPanelWidth;
+    }
 }
-
 const applyPanelWidths = (containerWidth, ratio = panelRatio) => {
-  const availableWidth = Math.max(0, containerWidth - resizerWidth);
-  const minPanelWidth = availableWidth * minPanelRatio;
-  const maxPanelWidth = availableWidth * (1 - minPanelRatio);
-  const textWidth = Math.min(maxPanelWidth, Math.max(minPanelWidth, availableWidth * ratio));
-  const previewWidth = availableWidth - textWidth;
-
-  panelRatio = availableWidth > 0 ? textWidth / availableWidth : ratio;
-  textPanel.style.width = `${textWidth}px`;
-  previewPanel.style.width = `${previewWidth}px`;
+    const availableWidth = Math.max(0, containerWidth - resizerWidth);
+    const minPanelWidth = availableWidth * minPanelRatio;
+    const maxPanelWidth = availableWidth * (1 - minPanelRatio);
+    const textWidth = Math.min(maxPanelWidth, Math.max(minPanelWidth, availableWidth * ratio));
+    const previewWidth = availableWidth - textWidth;
+    panelRatio = availableWidth > 0 ? textWidth / availableWidth : ratio;
+    textPanel.style.width = `${textWidth}px`;
+    previewPanel.style.width = `${previewWidth}px`;
 };
-
 const refreshCodeMirror = () => {
-  if (refreshFrame) return;
-
-  refreshFrame = requestAnimationFrame(() => {
-    refreshFrame = null;
-    cm.refresh();
-  });
+    if (refreshFrame)
+        return;
+    refreshFrame = requestAnimationFrame(() => {
+        refreshFrame = null;
+        cm.refresh();
+    });
 };
-
 applyPanelWidths(editArea.getBoundingClientRect().width);
-
 resizer.addEventListener('mousedown', (e) => {
-  isResizing = true;
-  document.body.style.cursor = 'col-resize';
-  document.body.style.userSelect = 'none';
-  e.preventDefault();
+    isResizing = true;
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+    e.preventDefault();
 });
-
 document.addEventListener('mousemove', (e) => {
-  if (!isResizing) return;
-  
-  const editAreaRect = editArea.getBoundingClientRect();
-  const mouseX = e.clientX - editAreaRect.left;
-  
-  // Calculate new widths (minimum 20% for each panel)
-  const availableWidth = editAreaRect.width - resizerWidth;
-  const minPanelWidth = availableWidth * minPanelRatio;
-  const maxPanelWidth = availableWidth * (1 - minPanelRatio);
-  
-  let newTextWidth = mouseX;
-  
-  // Constrain the width
-  if (newTextWidth < minPanelWidth) newTextWidth = minPanelWidth;
-  if (newTextWidth > maxPanelWidth) newTextWidth = maxPanelWidth;
-  
-  panelRatio = availableWidth > 0 ? newTextWidth / availableWidth : panelRatio;
-  applyPanelWidths(editAreaRect.width);
-  
-  // Refresh CodeMirror to handle resize
-  refreshCodeMirror();
+    if (!isResizing)
+        return;
+    const editAreaRect = editArea.getBoundingClientRect();
+    const mouseX = e.clientX - editAreaRect.left;
+    // Calculate new widths (minimum 20% for each panel)
+    const availableWidth = editAreaRect.width - resizerWidth;
+    const minPanelWidth = availableWidth * minPanelRatio;
+    const maxPanelWidth = availableWidth * (1 - minPanelRatio);
+    let newTextWidth = mouseX;
+    // Constrain the width
+    if (newTextWidth < minPanelWidth)
+        newTextWidth = minPanelWidth;
+    if (newTextWidth > maxPanelWidth)
+        newTextWidth = maxPanelWidth;
+    panelRatio = availableWidth > 0 ? newTextWidth / availableWidth : panelRatio;
+    applyPanelWidths(editAreaRect.width);
+    // Refresh CodeMirror to handle resize
+    refreshCodeMirror();
 });
-
 document.addEventListener('mouseup', () => {
-  if (isResizing) {
-    isResizing = false;
-    document.body.style.cursor = '';
-    document.body.style.userSelect = '';
-    
-    // Save panel widths to localStorage
-    localStorage.setItem('textPanelWidth', textPanel.style.width);
-    localStorage.setItem('previewPanelWidth', previewPanel.style.width);
-  }
+    if (isResizing) {
+        isResizing = false;
+        document.body.style.cursor = '';
+        document.body.style.userSelect = '';
+        // Save panel widths to localStorage
+        localStorage.setItem('textPanelWidth', textPanel.style.width);
+        localStorage.setItem('previewPanelWidth', previewPanel.style.width);
+    }
 });
-
 // Handle window resize to maintain proportions
 window.addEventListener('resize', () => {
-  if (resizeFrame) return;
-
-  resizeFrame = requestAnimationFrame(() => {
-    resizeFrame = null;
-    applyPanelWidths(editArea.getBoundingClientRect().width);
-    refreshCodeMirror();
-  });
+    if (resizeFrame)
+        return;
+    resizeFrame = requestAnimationFrame(() => {
+        resizeFrame = null;
+        applyPanelWidths(editArea.getBoundingClientRect().width);
+        refreshCodeMirror();
+    });
 });
-
 function downloadMarkdown() {
-  const markdownText = cm.getValue();
-  
-  // Create a blob and download
-  const blob = new Blob([markdownText], { type: 'text/markdown' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'markdown-document.md';
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+    const markdownText = cm.getValue();
+    // Create a blob and download
+    const blob = new Blob([markdownText], { type: 'text/markdown' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'markdown-document.md';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
 }
-
 function downloadHTML() {
-  const markdownText = cm.getValue();
-  const converter = new showdown.Converter();
-  const html = converter.makeHtml(processMarkdownWithKaTeX(markdownText));
-  
-  // Create a complete HTML document
-  const fullHTML = `<!DOCTYPE html>
+    const markdownText = cm.getValue();
+    const converter = new showdown.Converter();
+    const html = converter.makeHtml(processMarkdownWithKaTeX(markdownText));
+    // Create a complete HTML document
+    const fullHTML = `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="UTF-8">
@@ -374,35 +293,31 @@ function downloadHTML() {
   </script>
 </body>
 </html>`;
-  
-  // Create a blob and download
-  const blob = new Blob([fullHTML], { type: 'text/html' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'markdown-document.html';
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+    // Create a blob and download
+    const blob = new Blob([fullHTML], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'markdown-document.html';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
 }
-
 function downloadPDF() {
-  const { jsPDF } = window.jspdf;
-  const markdownText = cm.getValue();
-  const converter = new showdown.Converter();
-  const html = converter.makeHtml(markdownText); // Remove KaTeX processing for PDF
-  
-  // Create a completely isolated iframe for PDF generation
-  const iframe = document.createElement('iframe');
-  iframe.style.position = 'absolute';
-  iframe.style.left = '-9999px';
-  iframe.style.width = '800px';
-  iframe.style.height = '600px';
-  iframe.style.border = 'none';
-  
-  // Create the HTML content for the iframe
-  const iframeContent = `
+    const { jsPDF } = window.jspdf;
+    const markdownText = cm.getValue();
+    const converter = new showdown.Converter();
+    const html = converter.makeHtml(markdownText); // Remove KaTeX processing for PDF
+    // Create a completely isolated iframe for PDF generation
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'absolute';
+    iframe.style.left = '-9999px';
+    iframe.style.width = '800px';
+    iframe.style.height = '600px';
+    iframe.style.border = 'none';
+    // Create the HTML content for the iframe
+    const iframeContent = `
     <!DOCTYPE html>
     <html>
     <head>
@@ -582,51 +497,44 @@ function downloadPDF() {
     </body>
     </html>
   `;
-  
-  document.body.appendChild(iframe);
-  
-  // Wait for iframe to load, then convert to PDF
-  iframe.onload = function() {
-    setTimeout(() => {
-      html2canvas(iframe.contentDocument.body, {
-        scale: 2,
-        useCORS: true,
-        allowTaint: true,
-        backgroundColor: '#ffffff',
-        width: 800,
-        height: iframe.contentDocument.body.scrollHeight
-      }).then(canvas => {
-        const imgData = canvas.toDataURL('image/png');
-        const pdf = new jsPDF('p', 'mm', 'a4');
-        const imgWidth = 210; // A4 width in mm
-        const pageHeight = 297; // A4 height in mm
-        const imgHeight = (canvas.height * imgWidth) / canvas.width;
-        let heightLeft = imgHeight;
-        let position = 0;
-        
-        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-        heightLeft -= pageHeight;
-        
-        while (heightLeft >= 0) {
-          position = heightLeft - imgHeight;
-          pdf.addPage();
-          pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-          heightLeft -= pageHeight;
-        }
-        
-        pdf.save('markdown-document.pdf');
-        
-        // Clean up
-        document.body.removeChild(iframe);
-      }).catch(error => {
-        console.error('Error generating PDF:', error);
-        alert('Error generating PDF. Please try again.');
-        if (document.body.contains(iframe)) {
-          document.body.removeChild(iframe);
-        }
-      });
-    }, 1000);
-  };
-  
-  iframe.srcdoc = iframeContent;
+    document.body.appendChild(iframe);
+    // Wait for iframe to load, then convert to PDF
+    iframe.onload = function () {
+        setTimeout(() => {
+            html2canvas(iframe.contentDocument.body, {
+                scale: 2,
+                useCORS: true,
+                allowTaint: true,
+                backgroundColor: '#ffffff',
+                width: 800,
+                height: iframe.contentDocument.body.scrollHeight
+            }).then(canvas => {
+                const imgData = canvas.toDataURL('image/png');
+                const pdf = new jsPDF('p', 'mm', 'a4');
+                const imgWidth = 210; // A4 width in mm
+                const pageHeight = 297; // A4 height in mm
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                let heightLeft = imgHeight;
+                let position = 0;
+                pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                heightLeft -= pageHeight;
+                while (heightLeft >= 0) {
+                    position = heightLeft - imgHeight;
+                    pdf.addPage();
+                    pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                    heightLeft -= pageHeight;
+                }
+                pdf.save('markdown-document.pdf');
+                // Clean up
+                document.body.removeChild(iframe);
+            }).catch(error => {
+                console.error('Error generating PDF:', error);
+                alert('Error generating PDF. Please try again.');
+                if (document.body.contains(iframe)) {
+                    document.body.removeChild(iframe);
+                }
+            });
+        }, 1000);
+    };
+    iframe.srcdoc = iframeContent;
 }

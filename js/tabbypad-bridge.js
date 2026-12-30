@@ -1,32 +1,33 @@
+"use strict";
 (function () {
     const SCRIPT_URL = (typeof document !== 'undefined' && document.currentScript && document.currentScript.src)
         ? document.currentScript.src
         : null;
-
     let _corePromise = null;
     function getCore() {
         if (!_corePromise) {
             let coreUrl;
             if (SCRIPT_URL) {
                 coreUrl = new URL('./tabbypad/backup-core.js', SCRIPT_URL).href;
-            } else if (typeof location !== 'undefined') {
+            }
+            else if (typeof location !== 'undefined') {
                 if (location.pathname.includes('/tabbypad/')) {
                     coreUrl = new URL('../js/tabbypad/backup-core.js', location.href).href;
-                } else {
+                }
+                else {
                     coreUrl = new URL('js/tabbypad/backup-core.js', location.href).href;
                 }
-            } else {
+            }
+            else {
                 coreUrl = './tabbypad/backup-core.js';
             }
             _corePromise = import(coreUrl);
         }
         return _corePromise;
     }
-
     if (typeof window !== 'undefined') {
-        getCore().catch(() => {});
+        getCore().catch(() => { });
     }
-
     const subscribers = new Set();
     let syncChannel = null;
     if (typeof BroadcastChannel !== 'undefined') {
@@ -36,39 +37,40 @@
                 for (const callback of subscribers) {
                     try {
                         callback(event.data);
-                    } catch (err) {
+                    }
+                    catch (err) {
                         console.error('[Tabbypad Storage] Subscriber error:', err);
                     }
                 }
             };
-        } catch (e) {
+        }
+        catch (e) {
             // BroadcastChannel unavailable or blocked in context
         }
     }
-
     function notifySubscribers(payload) {
         if (syncChannel) {
             try {
                 syncChannel.postMessage(payload);
-            } catch {}
+            }
+            catch { }
         }
         for (const callback of subscribers) {
             try {
                 callback(payload);
-            } catch (err) {
+            }
+            catch (err) {
                 console.error('[Tabbypad Storage] Subscriber error:', err);
             }
         }
     }
-
     let cachedDb = null;
     let cachedOpenPromise = null;
-
     function notifyBlockedUpgrade() {
         const message = 'Tabbypad 資料庫升級等待中：請關閉或重新整理其他已開啟的分頁，以完成升級。';
         console.warn('[Tabbypad Storage] Database upgrade blocked:', message);
-        if (typeof document === 'undefined') return;
-
+        if (typeof document === 'undefined')
+            return;
         if (window.Swal && typeof window.Swal.fire === 'function') {
             window.Swal.fire({
                 toast: true,
@@ -80,7 +82,6 @@
                 timer: 8000
             });
         }
-
         if (!document.getElementById('tabbypad-blocked-alert')) {
             const banner = document.createElement('div');
             banner.id = 'tabbypad-blocked-alert';
@@ -90,7 +91,6 @@
             document.body.appendChild(banner);
         }
     }
-
     function createLegacyNoteRecord(raw, fallbackId) {
         if (!raw || typeof raw !== 'object' || Array.isArray(raw) || typeof raw.content !== 'string') {
             throw new TypeError('Unrecognized legacy note; its source has been retained');
@@ -107,7 +107,6 @@
         }
         return note;
     }
-
     async function importLegacyRecords(storage, notes, migrationKey) {
         const core = await getCore();
         const before = await storage.captureNotebookState();
@@ -124,13 +123,14 @@
             let inserted = 0;
             let revision = 0;
             const prepare = () => {
-                if (++loaded !== 3 || markerRequest.result) return;
+                if (++loaded !== 3 || markerRequest.result)
+                    return;
                 revision = revisionRequest.result?.value ?? 0;
                 if (!core.isNotebookStateUnchanged(before, { revision, notes: notesRequest.result })) {
                     tx.abort();
                     return;
                 }
-                const existing = new Set(notesRequest.result.map(note => core.toTypedKey(note.id)));
+                const existing = new Set(notesRequest.result.map((note) => core.toTypedKey(note.id)));
                 for (const note of plan.targetNotes) {
                     if (!existing.has(core.toTypedKey(note.id))) {
                         store.add(note);
@@ -138,28 +138,27 @@
                     }
                 }
                 meta.put({ key: migrationKey, value: true });
-                if (inserted) meta.put({ key: 'revision', value: ++revision });
+                if (inserted)
+                    meta.put({ key: 'revision', value: ++revision });
             };
             notesRequest.onsuccess = prepare;
             revisionRequest.onsuccess = prepare;
             markerRequest.onsuccess = prepare;
             tx.oncomplete = () => {
-                if (inserted) storage._notifyChange(revision);
+                if (inserted)
+                    storage._notifyChange(revision);
                 resolve();
             };
             tx.onabort = () => reject(tx.error || new Error('Legacy migration changed concurrently; source retained'));
             tx.onerror = () => reject(tx.error || new Error('Legacy migration failed; source retained'));
         });
     }
-
     const TabbypadStorage = {
         DB_NAME: 'NotesDB',
         DB_VERSION: 2,
         STORE_NAME: 'notes',
         META_STORE_NAME: 'meta',
-
         getCore,
-
         _openDB() {
             if (cachedDb) {
                 return Promise.resolve(cachedDb);
@@ -167,10 +166,8 @@
             if (cachedOpenPromise) {
                 return cachedOpenPromise;
             }
-
             cachedOpenPromise = new Promise((resolve, reject) => {
                 const request = indexedDB.open(this.DB_NAME, this.DB_VERSION);
-
                 request.onupgradeneeded = (event) => {
                     const db = request.result;
                     if (!db.objectStoreNames.contains('notes')) {
@@ -185,12 +182,10 @@
                         metaStore.put({ key: 'revision', value: 0 });
                     }
                 };
-
                 request.onsuccess = () => {
                     cachedDb = request.result;
                     cachedOpenPromise = null;
                     document.getElementById('tabbypad-blocked-alert')?.remove();
-
                     cachedDb.onversionchange = () => {
                         if (cachedDb) {
                             cachedDb.close();
@@ -198,47 +193,38 @@
                         }
                         cachedOpenPromise = null;
                     };
-
                     cachedDb.onclose = () => {
                         cachedDb = null;
                         cachedOpenPromise = null;
                     };
-
                     resolve(cachedDb);
                 };
-
                 request.onerror = () => {
                     cachedOpenPromise = null;
                     reject(request.error || new Error('Failed to open Tabbypad NotesDB'));
                 };
-
                 request.onblocked = () => {
                     notifyBlockedUpgrade();
                 };
             });
-
             return cachedOpenPromise;
         },
-
         _notifyChange(newRevision) {
             notifySubscribers({ type: 'notes-changed', revision: newRevision });
         },
-
         subscribe(callback) {
             if (typeof callback === 'function') {
                 subscribers.add(callback);
                 return () => subscribers.delete(callback);
             }
-            return () => {};
+            return () => { };
         },
-
         async getAllNotes() {
             const db = await this._openDB();
             return new Promise((resolve, reject) => {
                 const tx = db.transaction([this.STORE_NAME], 'readonly');
                 const store = tx.objectStore(this.STORE_NAME);
                 const request = store.getAll();
-
                 request.onsuccess = () => {
                     const results = request.result || [];
                     results.sort((a, b) => {
@@ -248,40 +234,33 @@
                     });
                     resolve(results);
                 };
-
                 request.onerror = (e) => reject(request.error || (e.target && e.target.error));
             });
         },
-
         async getNoteById(id) {
             const db = await this._openDB();
             return new Promise((resolve, reject) => {
                 const tx = db.transaction([this.STORE_NAME], 'readonly');
                 const store = tx.objectStore(this.STORE_NAME);
                 const request = store.get(id);
-
                 request.onsuccess = () => resolve(request.result || null);
                 request.onerror = (e) => reject(request.error || (e.target && e.target.error));
             });
         },
-
         async createNote(content, color = 'default-grid-color') {
             const db = await this._openDB();
             return new Promise((resolve, reject) => {
                 const tx = db.transaction([this.STORE_NAME, this.META_STORE_NAME], 'readwrite');
                 const notesStore = tx.objectStore(this.STORE_NAME);
                 const metaStore = tx.objectStore(this.META_STORE_NAME);
-
                 const revReq = metaStore.get('revision');
                 revReq.onsuccess = () => {
                     const currentRev = revReq.result?.value ?? 0;
                     const nextRev = currentRev + 1;
-
                     const id = (typeof crypto !== 'undefined' && crypto.randomUUID)
                         ? crypto.randomUUID()
                         : (Date.now() + '-' + Math.random().toString(36).slice(2, 9));
                     const now = new Date().toISOString();
-
                     const note = {
                         id,
                         content: content || '',
@@ -292,46 +271,39 @@
                     };
                     notesStore.add(note);
                     metaStore.put({ key: 'revision', value: nextRev });
-
                     tx.oncomplete = () => {
                         this._notifyChange(nextRev);
                         resolve(note);
                     };
                 };
-
                 revReq.onerror = () => {
                     tx.abort();
                     reject(revReq.error || new Error('Failed to read revision for createNote'));
                 };
-
                 tx.onerror = (e) => reject(tx.error || (e.target && e.target.error) || new Error('Tabbypad create transaction error'));
                 tx.onabort = () => reject(tx.error || new Error('Tabbypad create transaction aborted'));
             });
         },
-
         async updateNote(id, newContent, options = {}) {
             const db = await this._openDB();
             return new Promise((resolve, reject) => {
                 const tx = db.transaction([this.STORE_NAME, this.META_STORE_NAME], 'readwrite');
                 const notesStore = tx.objectStore(this.STORE_NAME);
                 const metaStore = tx.objectStore(this.META_STORE_NAME);
-
                 const getReq = notesStore.get(id);
                 const revReq = metaStore.get('revision');
-
                 let noteLoaded = false;
                 let revLoaded = false;
                 let existingNote = null;
                 let currentRev = 0;
-
                 const checkAndApply = () => {
-                    if (!noteLoaded || !revLoaded) return;
+                    if (!noteLoaded || !revLoaded)
+                        return;
                     if (!existingNote) {
                         tx.abort();
                         reject(new Error('NOTE_NOT_FOUND'));
                         return;
                     }
-
                     if (options.expectedContent !== undefined && existingNote.content !== options.expectedContent) {
                         tx.abort();
                         reject(new Error('STALE_NOTE_CONTENT: Content changed concurrently'));
@@ -348,27 +320,21 @@
                             return;
                         }
                     }
-
                     const targetColor = options.color !== undefined ? options.color : (existingNote.color || 'default-grid-color');
                     const isUnchanged = existingNote.content === newContent && (existingNote.color || 'default-grid-color') === targetColor;
-
                     if (isUnchanged) {
                         tx.oncomplete = () => {
                             resolve(existingNote);
                         };
                         return;
                     }
-
                     existingNote.content = newContent;
                     existingNote.color = targetColor;
                     existingNote.updated_at = new Date().toISOString();
                     existingNote.provenance = 'reliable';
-
                     notesStore.put(existingNote);
-
                     const nextRev = currentRev + 1;
                     metaStore.put({ key: 'revision', value: nextRev });
-
                     tx.oncomplete = () => {
                         this._notifyChange(nextRev);
                         resolve(existingNote);
@@ -383,7 +349,6 @@
                     tx.abort();
                     reject(getReq.error || new Error('Failed to read note for update'));
                 };
-
                 revReq.onsuccess = () => {
                     currentRev = revReq.result?.value ?? 0;
                     revLoaded = true;
@@ -393,24 +358,21 @@
                     tx.abort();
                     reject(revReq.error || new Error('Failed to read revision for update'));
                 };
-
                 tx.onerror = (e) => reject(tx.error || (e.target && e.target.error) || new Error('Tabbypad update transaction error'));
                 tx.onabort = () => reject(tx.error || new Error('Tabbypad update transaction aborted'));
             });
         },
-
         async deleteNote(id, options = {}) {
             const db = await this._openDB();
             return new Promise((resolve, reject) => {
                 const tx = db.transaction([this.STORE_NAME, this.META_STORE_NAME], 'readwrite');
                 const notesStore = tx.objectStore(this.STORE_NAME);
                 const metaStore = tx.objectStore(this.META_STORE_NAME);
-
                 const revReq = metaStore.get('revision');
                 let currentRev = 0;
-
                 const proceedDelete = () => {
                     if (options.expectedRecord) {
+                        const expectedRecord = options.expectedRecord;
                         const getReq = notesStore.get(id);
                         getReq.onsuccess = () => {
                             const existingNote = getReq.result;
@@ -419,10 +381,10 @@
                                 reject(new Error('NOTE_NOT_FOUND'));
                                 return;
                             }
-                            const recordMatches = existingNote.content === options.expectedRecord.content
-                                && existingNote.color === options.expectedRecord.color
-                                && (existingNote.updated_at || '') === (options.expectedRecord.updated_at || '')
-                                && (existingNote.provenance || '') === (options.expectedRecord.provenance || '');
+                            const recordMatches = existingNote.content === expectedRecord.content
+                                && existingNote.color === expectedRecord.color
+                                && (existingNote.updated_at || '') === (expectedRecord.updated_at || '')
+                                && (existingNote.provenance || '') === (expectedRecord.provenance || '');
                             if (!recordMatches) {
                                 tx.abort();
                                 reject(new Error('STALE_RECORD: Note modified concurrently'));
@@ -436,13 +398,13 @@
                             tx.abort();
                             reject(getReq.error || new Error('Failed to read note before delete'));
                         };
-                    } else {
+                    }
+                    else {
                         notesStore.delete(id);
                         const nextRev = currentRev + 1;
                         metaStore.put({ key: 'revision', value: nextRev });
                     }
                 };
-
                 revReq.onsuccess = () => {
                     currentRev = revReq.result?.value ?? 0;
                     proceedDelete();
@@ -451,7 +413,6 @@
                     tx.abort();
                     reject(revReq.error || new Error('Failed to read revision for delete'));
                 };
-
                 tx.oncomplete = () => {
                     this._notifyChange(currentRev + 1);
                     resolve(true);
@@ -460,19 +421,15 @@
                 tx.onabort = () => reject(tx.error || new Error('Tabbypad delete transaction aborted'));
             });
         },
-
         async captureNotebookState() {
             const db = await this._openDB();
             const core = await getCore();
-
             return new Promise((resolve, reject) => {
                 const tx = db.transaction([this.STORE_NAME, this.META_STORE_NAME], 'readonly');
                 const notesStore = tx.objectStore(this.STORE_NAME);
                 const metaStore = tx.objectStore(this.META_STORE_NAME);
-
                 const notesReq = notesStore.getAll();
                 const revReq = metaStore.get('revision');
-
                 let notesList = [];
                 let revision = 0;
                 tx.oncomplete = () => resolve({
@@ -481,19 +438,16 @@
                     canonicalText: core.canonicalizeNotesText(notesList)
                 });
                 tx.onabort = () => reject(tx.error || new Error('Notebook capture aborted'));
-
                 notesReq.onsuccess = () => {
                     notesList = notesReq.result || [];
                 };
                 notesReq.onerror = () => reject(notesReq.error);
-
                 revReq.onsuccess = () => {
                     revision = revReq.result?.value ?? 0;
                 };
                 revReq.onerror = () => reject(revReq.error);
             });
         },
-
         async applyRestore(plan, guard) {
             if (!guard || typeof guard.expectedRevision !== 'number' || typeof guard.expectedCanonicalText !== 'string') {
                 throw new Error('MISSING_RESTORE_GUARD: applyRestore requires expectedRevision and expectedCanonicalText');
@@ -503,23 +457,19 @@
             }
             const db = await this._openDB();
             const core = await getCore();
-
             return new Promise((resolve, reject) => {
                 const tx = db.transaction([this.STORE_NAME, this.META_STORE_NAME], 'readwrite');
                 const notesStore = tx.objectStore(this.STORE_NAME);
                 const metaStore = tx.objectStore(this.META_STORE_NAME);
-
                 const notesReq = notesStore.getAll();
                 const revReq = metaStore.get('revision');
-
                 let notesLoaded = false;
                 let revLoaded = false;
                 let currentNotes = [];
                 let currentRev = 0;
-
                 const applyPlan = () => {
-                    if (!notesLoaded || !revLoaded) return;
-
+                    if (!notesLoaded || !revLoaded)
+                        return;
                     if (typeof guard.editorGuard === 'function' && !guard.editorGuard()) {
                         tx.abort();
                         reject(new Error('UNSAVED_EDITOR_CHANGES: Active editor has unsaved changes'));
@@ -530,17 +480,14 @@
                         reject(new Error(`STALE_LOCAL_BASELINE: Revision changed (${currentRev} !== ${guard.expectedRevision})`));
                         return;
                     }
-
                     const currentCanonical = core.canonicalizeNotesText(currentNotes);
                     if (guard.expectedCanonicalText !== undefined && currentCanonical !== guard.expectedCanonicalText) {
                         tx.abort();
                         reject(new Error('STALE_LOCAL_BASELINE: Canonical notes content changed'));
                         return;
                     }
-
                     const targetCanonical = core.canonicalizeNotesText(plan.targetNotes);
                     const isNoOp = currentCanonical === targetCanonical;
-
                     if (isNoOp) {
                         tx.oncomplete = () => {
                             resolve({
@@ -552,11 +499,9 @@
                         };
                         return;
                     }
-
                     const checkpointId = (typeof crypto !== 'undefined' && crypto.randomUUID)
                         ? crypto.randomUUID()
                         : ('rec-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9));
-
                     const recoveryCheckpoint = {
                         key: 'recovery',
                         checkpointId,
@@ -564,15 +509,12 @@
                         notes: currentNotes
                     };
                     metaStore.put(recoveryCheckpoint);
-
                     notesStore.clear();
                     for (const note of plan.targetNotes) {
                         notesStore.put(note);
                     }
-
                     const nextRev = currentRev + 1;
                     metaStore.put({ key: 'revision', value: nextRev });
-
                     tx.oncomplete = () => {
                         this._notifyChange(nextRev);
                         resolve({
@@ -584,7 +526,6 @@
                         });
                     };
                 };
-
                 notesReq.onsuccess = () => {
                     currentNotes = notesReq.result || [];
                     notesLoaded = true;
@@ -594,7 +535,6 @@
                     tx.abort();
                     reject(notesReq.error || new Error('Failed to read notes for restore'));
                 };
-
                 revReq.onsuccess = () => {
                     currentRev = revReq.result?.value ?? 0;
                     revLoaded = true;
@@ -604,12 +544,10 @@
                     tx.abort();
                     reject(revReq.error || new Error('Failed to read revision for restore'));
                 };
-
                 tx.onerror = (e) => reject(tx.error || (e.target && e.target.error) || new Error('Restore transaction failed'));
                 tx.onabort = () => reject(tx.error || new Error('Restore transaction aborted'));
             });
         },
-
         async undoRestore(guard) {
             if (!guard || typeof guard.expectedCheckpointId !== 'string' || !guard.expectedCheckpointId
                 || typeof guard.expectedRevision !== 'number' || typeof guard.expectedCanonicalText !== 'string') {
@@ -620,26 +558,22 @@
             }
             const db = await this._openDB();
             const core = await getCore();
-
             return new Promise((resolve, reject) => {
                 const tx = db.transaction([this.STORE_NAME, this.META_STORE_NAME], 'readwrite');
                 const notesStore = tx.objectStore(this.STORE_NAME);
                 const metaStore = tx.objectStore(this.META_STORE_NAME);
-
                 const notesReq = notesStore.getAll();
                 const revReq = metaStore.get('revision');
                 const recReq = metaStore.get('recovery');
-
                 let notesLoaded = false;
                 let revLoaded = false;
                 let recLoaded = false;
                 let currentNotes = [];
                 let currentRev = 0;
                 let recovery = null;
-
                 const applyUndo = () => {
-                    if (!notesLoaded || !revLoaded || !recLoaded) return;
-
+                    if (!notesLoaded || !revLoaded || !recLoaded)
+                        return;
                     if (typeof guard.editorGuard === 'function' && !guard.editorGuard()) {
                         tx.abort();
                         reject(new Error('UNSAVED_EDITOR_CHANGES: Active editor has unsaved changes'));
@@ -650,37 +584,30 @@
                         reject(new Error('NO_RECOVERY_CHECKPOINT: No recovery checkpoint available to undo'));
                         return;
                     }
-
                     if (guard.expectedCheckpointId && recovery.checkpointId !== guard.expectedCheckpointId) {
                         tx.abort();
                         reject(new Error(`STALE_RECOVERY_TARGET: Checkpoint ID mismatch (${recovery.checkpointId} !== ${guard.expectedCheckpointId})`));
                         return;
                     }
-
                     if (guard.expectedRevision !== undefined && currentRev !== guard.expectedRevision) {
                         tx.abort();
                         reject(new Error(`STALE_LOCAL_BASELINE: Revision changed (${currentRev} !== ${guard.expectedRevision})`));
                         return;
                     }
-
                     const currentCanonical = core.canonicalizeNotesText(currentNotes);
                     if (guard.expectedCanonicalText !== undefined && currentCanonical !== guard.expectedCanonicalText) {
                         tx.abort();
                         reject(new Error('STALE_LOCAL_BASELINE: Canonical notes content changed'));
                         return;
                     }
-
                     notesStore.clear();
                     const restoredNotes = Array.isArray(recovery.notes) ? recovery.notes : [];
                     for (const note of restoredNotes) {
                         notesStore.put(note);
                     }
-
                     metaStore.delete('recovery');
-
                     const nextRev = currentRev + 1;
                     metaStore.put({ key: 'revision', value: nextRev });
-
                     tx.oncomplete = () => {
                         this._notifyChange(nextRev);
                         resolve({
@@ -690,7 +617,6 @@
                         });
                     };
                 };
-
                 notesReq.onsuccess = () => {
                     currentNotes = notesReq.result || [];
                     notesLoaded = true;
@@ -700,7 +626,6 @@
                     tx.abort();
                     reject(notesReq.error);
                 };
-
                 revReq.onsuccess = () => {
                     currentRev = revReq.result?.value ?? 0;
                     revLoaded = true;
@@ -710,7 +635,6 @@
                     tx.abort();
                     reject(revReq.error);
                 };
-
                 recReq.onsuccess = () => {
                     recovery = recReq.result || null;
                     recLoaded = true;
@@ -720,24 +644,22 @@
                     tx.abort();
                     reject(recReq.error);
                 };
-
                 tx.onerror = (e) => reject(tx.error || (e.target && e.target.error) || new Error('Undo transaction failed'));
                 tx.onabort = () => reject(tx.error || new Error('Undo transaction aborted'));
             });
         },
-
         async getRecoveryCheckpoint() {
             const db = await this._openDB();
             return new Promise((resolve, reject) => {
                 const tx = db.transaction([this.META_STORE_NAME], 'readonly');
                 const store = tx.objectStore(this.META_STORE_NAME);
                 const req = store.get('recovery');
-
                 req.onsuccess = () => {
                     const result = req.result;
                     if (!result || !result.checkpointId) {
                         resolve(null);
-                    } else {
+                    }
+                    else {
                         resolve({
                             checkpointId: result.checkpointId,
                             createdAt: result.createdAt,
@@ -746,32 +668,34 @@
                         });
                     }
                 };
-
                 req.onerror = () => reject(req.error);
             });
         },
-
         async migrateNotesFromLocalStorage() {
-            if (typeof localStorage === 'undefined' || typeof indexedDB === 'undefined') return;
+            if (typeof localStorage === 'undefined' || typeof indexedDB === 'undefined')
+                return;
             try {
                 const source = localStorage.getItem('notes');
-                if (!source) return;
+                if (!source)
+                    return;
                 const rawNotes = JSON.parse(source);
-                if (!Array.isArray(rawNotes) || rawNotes.length === 0) return;
+                if (!Array.isArray(rawNotes) || rawNotes.length === 0)
+                    return;
                 const core = await getCore();
                 const hash = await core.sha256Hex(source);
-                const notes = rawNotes.map((raw, index) =>
-                    core.validateNote(createLegacyNoteRecord(raw, `legacy-${hash}-${index}`)));
+                const notes = rawNotes.map((raw, index) => core.validateNote(createLegacyNoteRecord(raw, `legacy-${hash}-${index}`)));
                 await importLegacyRecords(this, notes, `migration:localStorage:${hash}`);
-                if (localStorage.getItem('notes') === source) localStorage.removeItem('notes');
-            } catch (err) {
+                if (localStorage.getItem('notes') === source)
+                    localStorage.removeItem('notes');
+            }
+            catch (err) {
                 console.warn('[Tabbypad Migration] LocalStorage source retained:', err);
             }
         },
-
         async migrateLegacySnapshots() {
-            if (typeof indexedDB === 'undefined') return;
-            let legacyDB;
+            if (typeof indexedDB === 'undefined')
+                return;
+            let legacyDB = null;
             try {
                 legacyDB = await new Promise((resolve) => {
                     const request = indexedDB.open('NotepadSnapshotsDB');
@@ -779,15 +703,18 @@
                     request.onsuccess = () => resolve(request.result);
                     request.onerror = () => resolve(null);
                 });
-                if (!legacyDB || !legacyDB.objectStoreNames.contains('snapshots')) return;
+                if (!legacyDB || !legacyDB.objectStoreNames.contains('snapshots'))
+                    return;
+                const snapshotDB = legacyDB;
                 const snapshots = await new Promise((resolve, reject) => {
-                    const tx = legacyDB.transaction('snapshots', 'readonly');
+                    const tx = snapshotDB.transaction('snapshots', 'readonly');
                     const request = tx.objectStore('snapshots').getAll();
                     tx.oncomplete = () => resolve(request.result);
                     tx.onabort = () => reject(tx.error || new Error('Legacy snapshot read failed'));
                     tx.onerror = () => reject(tx.error || new Error('Legacy snapshot read failed'));
                 });
-                if (snapshots.length === 0) return;
+                if (snapshots.length === 0)
+                    return;
                 const source = JSON.stringify(snapshots);
                 const core = await getCore();
                 const hash = await core.sha256Hex(source);
@@ -802,29 +729,32 @@
                         content: snapshot.content,
                         color: 'default-grid-color'
                     };
-                    if (timestamp !== null) note.created_at = new Date(timestamp).toISOString();
+                    if (timestamp !== null)
+                        note.created_at = new Date(timestamp).toISOString();
                     return core.validateNote(note);
                 });
                 await importLegacyRecords(this, notes, `migration:snapshots:${hash}`);
                 await new Promise((resolve, reject) => {
-                    const tx = legacyDB.transaction('snapshots', 'readwrite');
+                    const tx = snapshotDB.transaction('snapshots', 'readwrite');
                     const store = tx.objectStore('snapshots');
                     const request = store.getAll();
                     request.onsuccess = () => {
-                        if (JSON.stringify(request.result) === source) store.clear();
+                        if (JSON.stringify(request.result) === source)
+                            store.clear();
                     };
-                    tx.oncomplete = resolve;
+                    tx.oncomplete = () => resolve();
                     tx.onabort = () => reject(tx.error || new Error('Legacy source cleanup failed'));
                     tx.onerror = () => reject(tx.error || new Error('Legacy source cleanup failed'));
                 });
-            } catch (err) {
+            }
+            catch (err) {
                 console.warn('[Tabbypad Migration] Legacy snapshot source retained:', err);
-            } finally {
+            }
+            finally {
                 legacyDB?.close();
             }
         }
     };
-
     if (typeof window !== 'undefined') {
         window.addEventListener('load', () => {
             setTimeout(async () => {
@@ -833,7 +763,6 @@
             }, 1000);
         });
     }
-
     if (typeof window !== 'undefined') {
         window.TabbypadStorage = TabbypadStorage;
     }

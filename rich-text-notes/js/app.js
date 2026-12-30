@@ -1,3 +1,4 @@
+"use strict";
 $(document).ready(function () {
     // Dark mode setup
     const darkmodeText = 'Enable dark mode [Ctrl/Cmd + M]';
@@ -6,7 +7,6 @@ $(document).ready(function () {
     const lightMetaColor = '#222';
     const metaThemeColor = document.querySelector('meta[name="theme-color"]');
     let darkOverrideRaf = null;
-
     function enableDarkMode() {
         $('body').addClass('dark');
         $('#mode').attr('title', lightmodeText);
@@ -15,7 +15,6 @@ $(document).ready(function () {
         localStorage.setItem('richNotesMode', 'dark');
         scheduleDarkTextOverrides();
     }
-
     function enableLightMode() {
         $('body').removeClass('dark');
         $('#mode').attr('title', darkmodeText);
@@ -24,39 +23,34 @@ $(document).ready(function () {
         localStorage.setItem('richNotesMode', 'light');
         clearDarkTextOverrides();
     }
-
     function enableDeviceTheme() {
         if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
             enableDarkMode();
-        } else {
+        }
+        else {
             enableLightMode();
         }
         localStorage.setItem('richNotesMode', 'device');
     }
-
     function toggleTheme() {
         if ($('body').hasClass('dark')) {
             enableLightMode();
-        } else {
+        }
+        else {
             enableDarkMode();
         }
     }
-
     function parseInlineColor(colorValue) {
         if (!colorValue) {
             return null;
         }
-
         const normalized = colorValue.trim().toLowerCase();
-
         if (normalized === 'black') {
             return { r: 0, g: 0, b: 0 };
         }
-
         if (normalized === 'white') {
             return { r: 255, g: 255, b: 255 };
         }
-
         if (normalized.startsWith('#')) {
             const hex = normalized.slice(1);
             if (hex.length === 3) {
@@ -66,7 +60,6 @@ $(document).ready(function () {
                     b: parseInt(hex[2] + hex[2], 16)
                 };
             }
-
             if (hex.length === 6) {
                 return {
                     r: parseInt(hex.slice(0, 2), 16),
@@ -75,30 +68,25 @@ $(document).ready(function () {
                 };
             }
         }
-
         const match = normalized.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
         if (!match) {
             return null;
         }
-
         return {
             r: parseInt(match[1], 10),
             g: parseInt(match[2], 10),
             b: parseInt(match[3], 10)
         };
     }
-
     function applyDarkTextOverrides() {
         darkOverrideRaf = null;
         if (!$('body').hasClass('dark')) {
             return;
         }
-
         const editor = document.querySelector('.ql-editor');
         if (!editor) {
             return;
         }
-
         editor.querySelectorAll('[style*="color"]').forEach((node) => {
             const inlineColor = node.style.color;
             const rgb = parseInlineColor(inlineColor);
@@ -106,118 +94,96 @@ $(document).ready(function () {
                 node.classList.remove('dark-text-override');
                 return;
             }
-
             const isGray = rgb.r === rgb.g && rgb.g === rgb.b;
             const isDarkGray = isGray && rgb.r < 200;
-
             if (isDarkGray) {
                 node.classList.add('dark-text-override');
-            } else {
+            }
+            else {
                 node.classList.remove('dark-text-override');
             }
         });
     }
-
     function scheduleDarkTextOverrides() {
         if (!$('body').hasClass('dark')) {
             return;
         }
-
         if (darkOverrideRaf) {
             cancelAnimationFrame(darkOverrideRaf);
         }
-
         darkOverrideRaf = requestAnimationFrame(applyDarkTextOverrides);
     }
-
     function clearDarkTextOverrides() {
         const editor = document.querySelector('.ql-editor');
         if (!editor) {
             return;
         }
-
         editor.querySelectorAll('.dark-text-override').forEach((node) => {
             node.classList.remove('dark-text-override');
         });
     }
-
     function getStorageHtml() {
         const editor = document.querySelector('.ql-editor');
         if (!editor) {
             return '';
         }
-
         const clone = editor.cloneNode(true);
         clone.querySelectorAll('.dark-text-override').forEach((node) => {
             node.classList.remove('dark-text-override');
         });
-
         return clone.innerHTML;
     }
-
     const savedMode = localStorage.getItem('richNotesMode');
     if (savedMode === 'dark') {
         enableDarkMode();
-    } else if (savedMode === 'light') {
+    }
+    else if (savedMode === 'light') {
         enableLightMode();
-    } else {
+    }
+    else {
         enableDeviceTheme();
     }
-
     $('#mode').click(function () {
         toggleTheme();
     });
-
     $(document).keydown(function (event) {
         if ((event.ctrlKey || event.metaKey) && event.key === 'm') {
             event.preventDefault();
             toggleTheme();
         }
     });
-
     const quill = new Quill('#editor', {
         theme: 'snow',
         placeholder: 'Type your text here...',
         modules: {
             toolbar: [
-              // Text formatting options
-              ['bold', 'italic', 'underline', 'strike'],
-              ['blockquote', 'code-block'],
-              
-              // List formatting
-              [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-              [{ 'indent': '-1'}, { 'indent': '+1' }],
-              
-              // Text alignment
-              [{ 'align': [] }],
-              
-              // Links and embeds
-              ['link', 'image', 'video'],
-              
-              // Font and size
-              [{ 'font': [] }, { 'size': ['small', 'medium', 'large', 'huge'] }],
-              
-              // Color options
-              [{ 'color': [] }, { 'background': [] }],
-              
-              // More advanced formatting
-              [{ 'script': 'sub'}, { 'script': 'super'}],
-              
-              // Emoji and symbols (optional)
-              ['formula']
+                // Text formatting options
+                ['bold', 'italic', 'underline', 'strike'],
+                ['blockquote', 'code-block'],
+                // List formatting
+                [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+                [{ 'indent': '-1' }, { 'indent': '+1' }],
+                // Text alignment
+                [{ 'align': [] }],
+                // Links and embeds
+                ['link', 'image', 'video'],
+                // Font and size
+                [{ 'font': [] }, { 'size': ['small', 'medium', 'large', 'huge'] }],
+                // Color options
+                [{ 'color': [] }, { 'background': [] }],
+                // More advanced formatting
+                [{ 'script': 'sub' }, { 'script': 'super' }],
+                // Emoji and symbols (optional)
+                ['formula']
             ]
-          }
+        }
     });
-
     quill.focus();
-
     quill.on('text-change', (delta, oldDelta, source) => {
         scheduleDarkTextOverrides();
         var html = getStorageHtml(); // Get HTML content without dark overrides
         localStorage.setItem('richNotes', html); // Save HTML to localStorage
     });
-
-
     // Load saved HTML from localStorage when the editor initializes
     window.addEventListener('load', function () {
         var savedHtml = localStorage.getItem('richNotes');
@@ -226,63 +192,49 @@ $(document).ready(function () {
         }
         scheduleDarkTextOverrides();
     });
-
     $('#download').click(function () {
         $('#iconDropdown').toggleClass('show');
-    })
-
+    });
     $('#downloadNotesPdf').click(function () {
         downloadAsPdf();
     });
-
     $('#downloadNotesHtml').click(function () {
         saveHTML();
-    })
-
+    });
     $(document).on('click', function (event) {
-        if(
-            $('#iconDropdown').hasClass('show') 
-            && $(event.target).closest('.downaload-notes-container').length === 0
-        ) {
-		    $('#iconDropdown').removeClass('show');
+        if ($('#iconDropdown').hasClass('show')
+            && $(event.target).closest('.downaload-notes-container').length === 0) {
+            $('#iconDropdown').removeClass('show');
         }
-	});
-
+    });
     // This listens for keyboard shortcuts
-	document.onkeydown = function (event) {
-		event = event || window.event;
-
-		if ((event.ctrlKey || event.metaKey) && event.code === 'KeyS') {
-			downloadAsPdf();
-			event.preventDefault();
-		}
+    document.onkeydown = function (event) {
+        event = event || window.event;
+        if ((event.ctrlKey || event.metaKey) && event.code === 'KeyS') {
+            downloadAsPdf();
+            event.preventDefault();
+        }
     };
-
     function getPdfReadyHtml() {
         const root = quill.root.cloneNode(true);
-
         // Base editor styles
         root.style.fontFamily = 'Helvetica, Arial, sans-serif';
         root.style.fontSize = '13px';
         root.style.lineHeight = '1.42';
         root.style.whiteSpace = 'pre-wrap';
         root.style.wordWrap = 'break-word';
-
         /* --------------------
         * ALIGNMENT
         * -------------------- */
         root.querySelectorAll('.ql-align-center').forEach(el => {
             el.style.textAlign = 'center';
         });
-
         root.querySelectorAll('.ql-align-right').forEach(el => {
             el.style.textAlign = 'right';
         });
-
         root.querySelectorAll('.ql-align-justify').forEach(el => {
             el.style.textAlign = 'justify';
         });
-
         /* --------------------
         * HEADINGS
         * -------------------- */
@@ -292,33 +244,27 @@ $(document).ready(function () {
         root.querySelectorAll('h4').forEach(el => el.style.fontSize = '1em');
         root.querySelectorAll('h5').forEach(el => el.style.fontSize = '0.83em');
         root.querySelectorAll('h6').forEach(el => el.style.fontSize = '0.67em');
-
         /* --------------------
         * FONT FAMILIES
         * -------------------- */
         root.querySelectorAll('.ql-font-serif').forEach(el => {
             el.style.fontFamily = 'Georgia, "Times New Roman", serif';
         });
-
         root.querySelectorAll('.ql-font-monospace').forEach(el => {
             el.style.fontFamily = 'Monaco, "Courier New", monospace';
         });
-
         /* --------------------
         * FONT SIZES
         * -------------------- */
         root.querySelectorAll('.ql-size-small').forEach(el => {
             el.style.fontSize = '0.75em';
         });
-
         root.querySelectorAll('.ql-size-large').forEach(el => {
             el.style.fontSize = '1.5em';
         });
-
         root.querySelectorAll('.ql-size-huge').forEach(el => {
             el.style.fontSize = '2.5em';
         });
-
         /* --------------------
         * COLORS
         * -------------------- */
@@ -332,17 +278,14 @@ $(document).ready(function () {
             white: '#fff',
             black: '#000'
         };
-
         Object.entries(colors).forEach(([name, value]) => {
             root.querySelectorAll(`.ql-color-${name}`).forEach(el => {
                 el.style.color = value;
             });
-
             root.querySelectorAll(`.ql-bg-${name}`).forEach(el => {
                 el.style.backgroundColor = value;
             });
         });
-
         /* --------------------
         * BLOCKQUOTE
         * -------------------- */
@@ -351,7 +294,6 @@ $(document).ready(function () {
             el.style.paddingLeft = '16px';
             el.style.margin = '5px 0';
         });
-
         /* --------------------
         * CODE BLOCKS
         * -------------------- */
@@ -363,14 +305,12 @@ $(document).ready(function () {
             el.style.borderRadius = '3px';
             el.style.margin = '5px 0';
         });
-
         root.querySelectorAll('code').forEach(el => {
             el.style.backgroundColor = '#f0f0f0';
             el.style.padding = '2px 4px';
             el.style.borderRadius = '3px';
             el.style.fontSize = '85%';
         });
-
         /* --------------------
         * TABLES
         * -------------------- */
@@ -378,27 +318,22 @@ $(document).ready(function () {
             table.style.borderCollapse = 'collapse';
             table.style.width = '100%';
         });
-
         root.querySelectorAll('td').forEach(td => {
             td.style.border = '1px solid #000';
             td.style.padding = '2px 5px';
         });
-
         /* --------------------
         * LISTS (Approximation)
         * -------------------- */
         root.querySelectorAll('li').forEach(li => {
             li.style.marginLeft = '20px';
         });
-
         root.querySelectorAll('li[data-list="bullet"]').forEach(li => {
             li.style.listStyleType = 'disc';
         });
-
         root.querySelectorAll('li[data-list="ordered"]').forEach(li => {
             li.style.listStyleType = 'decimal';
         });
-
         /* --------------------
         * INDENTATION
         * -------------------- */
@@ -407,7 +342,6 @@ $(document).ready(function () {
                 el.style.paddingLeft = `${i * 3}em`;
             });
         }
-
         /* --------------------
         * RTL
         * -------------------- */
@@ -415,7 +349,6 @@ $(document).ready(function () {
             el.style.direction = 'rtl';
             el.style.textAlign = 'right';
         });
-
         /* --------------------
         * LINKS & IMAGES
         * -------------------- */
@@ -423,21 +356,15 @@ $(document).ready(function () {
             el.style.color = '#06c';
             el.style.textDecoration = 'underline';
         });
-
         root.querySelectorAll('img, video').forEach(el => {
             el.style.maxWidth = '100%';
             el.style.display = 'block';
         });
-
         return root.innerHTML;
     }
-
-    function downloadAsPdf()
-    {
+    function downloadAsPdf() {
         const htmlContent = getPdfReadyHtml();
-
         const pdf = new window.jspdf.jsPDF('p', 'mm', 'a4');
-
         pdf.html(htmlContent, {
             callback: function (pdf) {
                 // Save the PDF
@@ -449,7 +376,6 @@ $(document).ready(function () {
             margin: [15, 15, 15, 15]
         });
     }
-
     function saveHTML() {
         var deltaContent = quill.getContents();
         var cfg = {};
@@ -457,7 +383,6 @@ $(document).ready(function () {
         var htmlContent = converter.convert();
         downloadHTML(htmlContent);
     }
-
     function downloadHTML(content) {
         var blob = new Blob([content], { type: 'text/html' });
         var link = document.createElement('a');
@@ -465,14 +390,11 @@ $(document).ready(function () {
         link.download = 'Rich-Notes-' + getCurrentDate() + '.htm';
         link.click();
     }
-
     function getPdfFileName() {
         return 'Rich-Notes-' + getCurrentDate() + '.pdf';
     }
-
     function getCurrentDate() {
         const currentDate = new Date();
-    
         return currentDate.getDate() + '-' + (currentDate.getMonth() + 1) + '-' + currentDate.getFullYear();
     }
 });

@@ -33,7 +33,7 @@
       <span>Markdown Editor</span>
     </span>
     <span title="About" class="flex-navbar-right">
-      <button type="button" class="theme-toggle" id="themeToggle" onclick="toggleTheme();" aria-label="Switch to dark mode"
+      <button type="button" class="theme-toggle" id="themeToggle" aria-label="Switch to dark mode"
         title="Switch to dark mode">
         <span class="theme-toggle-icon theme-toggle-icon-dark" aria-hidden="true">
           <i class="fa fa-moon-o" aria-hidden="true"></i>
@@ -47,17 +47,17 @@
         </button>
         <div class="dropdown-menu dropdown-menu-right" aria-labelledby="downloadDropdown">
           <li>
-            <a class="dropdown-item" href="javascript:void(0);" onclick="downloadHTML();">
+            <a id="downloadHtml" class="dropdown-item" href="javascript:void(0);">
               <i class="fa fa-code" style="width: 20px;"></i> Download as HTML
             </a>
           </li>
           <li>
-            <a class="dropdown-item" href="javascript:void(0);" onclick="downloadPDF();">
+            <a id="downloadPdf" class="dropdown-item" href="javascript:void(0);">
               <i class="fa fa-file-pdf-o" style="width: 20px;"></i> Download as PDF
             </a>
           </li>
           <li>
-            <a class="dropdown-item" href="javascript:void(0);" onclick="downloadMarkdown();">
+            <a id="downloadMarkdownLink" class="dropdown-item" href="javascript:void(0);">
               <i class="fa fa-file-text-o" style="width: 20px;"></i> Download as Markdown
             </a>
           </li>
@@ -70,26 +70,27 @@
   </div>
   <div id="toolbarArea">
     <div class="toolbar-inner">
-      <a onclick="toggleFormat('bold');" title="Bold [Ctrl/Cmd + B]" class="fa fa-bold editor-toolbar"></a>
-      <a onclick="toggleFormat('italic');" title="Italic [Ctrl/Cmd + I]" class="fa fa-italic editor-toolbar"></a>
-      <a onclick="toggleHeadingSmaller();" title="Header [Ctrl/Cmd + H]" class="fa fa-header editor-toolbar"></a>
-      <a onclick="toggleFormat('strikethrough');" title="StrikeThrough [Ctrl/Cmd + /]"
+      <a id="formatBold" title="Bold [Ctrl/Cmd + B]" class="fa fa-bold editor-toolbar"></a>
+      <a id="formatItalic" title="Italic [Ctrl/Cmd + I]" class="fa fa-italic editor-toolbar"></a>
+      <a id="formatHeading" title="Header [Ctrl/Cmd + H]" class="fa fa-header editor-toolbar"></a>
+      <a id="formatStrike" title="StrikeThrough [Ctrl/Cmd + /]"
         class="fa fa-strikethrough editor-toolbar"></a>
       <i class="separator">|</i>
-      <a onclick="toggleBlockquote();" title="Quote" class="fa fa-quote-left editor-toolbar"></a>
-      <a onclick="toggleUnorderedList();" title="Unordered List" class="fa fa-list-ul editor-toolbar"></a>
-      <a onclick="toggleOrderedList();" title="Ordered List" class="fa fa-list-ol editor-toolbar"></a>
+      <a id="formatQuote" title="Quote" class="fa fa-quote-left editor-toolbar"></a>
+      <a id="formatUnordered" title="Unordered List" class="fa fa-list-ul editor-toolbar"></a>
+      <a id="formatOrdered" title="Ordered List" class="fa fa-list-ol editor-toolbar"></a>
       <i class="separator">|</i>
-      <a onclick="drawLink();" title="Create Link [Ctrl/Cmd + L]" class="fa fa-link editor-toolbar"></a>
-      <a onclick="drawImage();" title="Insert Image" class="fa fa-picture-o editor-toolbar"></a>
-      <a onclick="drawTable();" title="Insert Table" class="fa fa-table editor-toolbar"></a>
-      <a onclick="drawHorizontalRule();" title="Insert Horizontal Rule" class="fa fa-minus editor-toolbar"></a>
+      <a id="formatLink" title="Create Link [Ctrl/Cmd + L]" class="fa fa-link editor-toolbar"></a>
+      <a id="formatImage" title="Insert Image" class="fa fa-picture-o editor-toolbar"></a>
+      <a id="formatTable" title="Insert Table" class="fa fa-table editor-toolbar"></a>
+      <a id="formatRule" title="Insert Horizontal Rule" class="fa fa-minus editor-toolbar"></a>
       <i class="separator">|</i>
-      <a onclick="toggleSidePanel();" title="Side-By-Side Panel Toggle" class="fa fa-columns editor-toolbar"></a>
+      <a id="formatSidePanel" title="Side-By-Side Panel Toggle" class="fa fa-columns editor-toolbar"></a>
       <a data-toggle="modal" data-target="#myModal" title="Markdown Help"
         class="fa fa-question-circle editor-toolbar"></a>
     </div>
   </div>
+  <script src="js/inline-handlers.js"></script>
   <section class="row" id="editArea" style="padding-top: 66px;">
     <div class="col-md-6 full-height" id="textPanel">
       <textarea id="plainText" placeholder="Write your Markdown here.." autofocus></textarea>
@@ -242,10 +243,10 @@
     </div>
   </div>
 
-  <script>if (typeof module === 'object') { window.module = module; module = undefined; }</script>
+  <script src="js/module-before.js"></script>
   <script src="js/libs/jquery.min.js"></script>
   <script src="js/libs/bootstrap.min.js"></script>
-  <script>if (window.module) module = window.module;</script>
+  <script src="js/module-after.js"></script>
   <script src="js/libs/marked.min.js"></script>
   <script src="js/libs/showdown.min.js"></script>
   <script src="js/libs/codemirror.js"></script>
@@ -266,12 +267,7 @@
 
   <!-- Global site tag (gtag.js) - Google Analytics - GA4 -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=UA-43339302-6"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag() { dataLayer.push(arguments); }
-    gtag('js', new Date());
-    gtag('config', 'UA-43339302-6');
-  </script>
+  <script src="../js/analytics.js"></script>
 </body>
 
 </html>

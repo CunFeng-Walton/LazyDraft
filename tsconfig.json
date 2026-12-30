@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.base.json",
+  "include": ["js/**/*.ts", "tabbypad/js/*.ts", "ai-regexr/js/*.ts"],
+  "exclude": ["js/syntax-worker.ts", "ai-regexr/js/regex-worker.ts"]
+}

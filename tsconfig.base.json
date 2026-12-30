@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "moduleDetection": "legacy",
+    "strict": true,
+    "noEmitOnError": true,
+    "types": ["jquery", "bootstrap"],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "newLine": "lf"
+  }
+}

@@ -1,49 +1,41 @@
-/**
- * Syntax Highlighting Web Worker
- * Uses self-contained Prism.js bundle (Offline & CSP-safe)
- */
+"use strict";
 let loadError = null;
 try {
     const origin = (self.location && self.location.origin) || '';
     const bundleUrl = origin + '/js/libraries/prism-bundle.js';
     self.importScripts(bundleUrl);
-} catch (e) {
-    loadError = (e && e.message) || String(e);
 }
-
+catch (e) {
+    loadError = e instanceof Error ? e.message : String(e);
+}
+function sendHighlight(response) {
+    self.postMessage(response);
+}
 self.addEventListener('message', function (e) {
     const data = e.data;
-    if (!data) return;
-
+    if (!data)
+        return;
     const id = data.id;
     const text = data.text || '';
     const language = data.language || 'markup';
-
     if (loadError) {
-        self.postMessage({ id: id, error: 'Prism bundle load error: ' + loadError });
+        sendHighlight({ id, error: 'Prism bundle load error: ' + loadError });
         return;
     }
     if (!self.Prism || !self.Prism.languages) {
-        self.postMessage({ id: id, error: 'Prism or languages undefined. typeof Prism=' + (typeof self.Prism) });
+        sendHighlight({ id, error: 'Prism or languages undefined. typeof Prism=' + (typeof self.Prism) });
         return;
     }
     try {
         const grammar = self.Prism.languages[language];
         if (!grammar) {
-            self.postMessage({ id: id, error: 'Unknown language: ' + language });
+            sendHighlight({ id, error: 'Unknown language: ' + language });
             return;
         }
-
         const highlighted = self.Prism.highlight(text, grammar, language);
-        self.postMessage({
-            id: id,
-            language: language,
-            highlighted: highlighted
-        });
-    } catch (err) {
-        self.postMessage({
-            id: id,
-            error: (err && err.message) || String(err)
-        });
+        sendHighlight({ id, language, highlighted });
+    }
+    catch (err) {
+        sendHighlight({ id, error: err instanceof Error ? err.message : String(err) });
     }
 });

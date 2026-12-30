@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "WebWorker", "WebWorker.Iterable"],
+    "types": []
+  },
+  "include": ["sw.ts", "js/syntax-worker.ts", "js/syntax-messages.d.ts", "ai-regexr/js/regex-worker.ts", "ai-regexr/js/engines/*.ts", "scripts/regexr-sw.ts"]
+}

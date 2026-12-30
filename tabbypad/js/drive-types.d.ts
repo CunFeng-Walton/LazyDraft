@@ -1,3 +1,4 @@
+import type * as BackupCore from '../../js/tabbypad/backup-core.js';
 import type {
     NoteId,
     Note,
@@ -17,6 +18,7 @@ declare global {
         noOp?: boolean;
         checkpointId?: string;
         newRevision: number;
+        targetCount: number;
     }
 
     interface StorageUndoResult {
@@ -33,6 +35,7 @@ declare global {
     }
 
     interface TabbypadStorageAPI {
+        getCore(): Promise<typeof BackupCore>;
         getAllNotes(): Promise<Note[]>;
         getNoteById(id: NoteId): Promise<Note | null>;
         createNote(content: string, color?: string): Promise<Note>;
@@ -124,25 +127,10 @@ declare global {
         };
     }
 
-    interface JQueryModalOptions {
-        backdrop?: boolean | 'static';
-        keyboard?: boolean;
-    }
-
-    interface JQueryElement {
-        modal(action?: 'show' | 'hide' | JQueryModalOptions): JQueryElement;
-        is(selector: string): boolean;
-        on(event: string, handler: (event?: unknown) => void): JQueryElement;
-        one(event: string, handler: (event?: unknown) => void): JQueryElement;
-    }
-
     interface Window {
-        TabbypadStorage?: TabbypadStorageAPI;
         TabbypadEditor?: TabbypadEditorAPI;
         google?: GoogleIdentityServices;
     }
-
-    function $(selector: string | HTMLElement | Window | Document): JQueryElement;
 }
 
 export {};

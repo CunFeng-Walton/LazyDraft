@@ -5,11 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "npm run build && vite preview --host 127.0.0.1",
-    "typecheck": "tsc --noEmit",
-    "build": "node scripts/pages.mjs && npm run typecheck && vite build && node scripts/release.mjs",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.node.json && tsc -p tsconfig.worker.json",
+    "build": "node scripts/pages.mts && npm run typecheck && vite build && node scripts/release.mts",
     "test": "playwright test",
-    "measure": "node scripts/measure.mjs",
-    "verify:release": "node scripts/verify-release.mjs"
+    "measure": "node scripts/measure.mts",
+    "verify:release": "node scripts/verify-release.mts"
   },
   "dependencies": {
     "@editorjs/code": "2.9.4",

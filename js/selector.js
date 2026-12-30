@@ -1,27 +1,22 @@
+"use strict";
 function getState(state) {
     return localStorage.getItem(state);
 }
-
 function setState(state, value) {
     localStorage.setItem(state, value);
 }
-
 function removeState(state) {
     localStorage.removeItem(state);
 }
-
 function selectById(id) {
     return $(`#${id}`);
 }
-
 function selectByClassName(className) {
     return $(`.${className}`);
 }
-
 function get(context) {
     return $(context);
 }
-
 function selector() {
     return {
         notepad: {
@@ -108,5 +103,5 @@ function selector() {
         removeState,
         selectById,
         selectByClassName
-    }
+    };
 }

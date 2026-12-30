@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "noEmit": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "types": ["node", "jquery", "bootstrap"],
+    "lib": ["ESNext", "DOM", "DOM.Iterable"]
+  },
+  "include": ["scripts/*.mts", "playwright.ime.config.mts", "tests/**/*.ts"]
+}
